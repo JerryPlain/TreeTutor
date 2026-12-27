@@ -2,7 +2,7 @@
 
 # TreeTutor
 
-**Post-Training LLMs to Reason with MCTS and PRMs**
+**Tree-Guided Process Reward Modeling and Post-Training for Step-Level Reasoning**
 
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](#1--install)
 [![Search](https://img.shields.io/badge/search-MCTS-6f42c1)](#how-it-works)
