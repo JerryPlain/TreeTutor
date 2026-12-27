@@ -14,7 +14,7 @@ $Q(s)$ between -1 and 1. One round of [`search.py`](../src/verdicttree/search.py
 The first part prefers steps that went well. The second part grows for steps that were seldom tried, so that nothing is given up after a single
 failure. The default is $c = 1.414$. Branches in which every solution is finished are skipped.
 
-**Expand and check.** Sample $K = 3$ next steps and give each a verdict $v \in \{-1, 1\}$, or 0 if the judge did not answer. A step that is already
+**Expand and check.** Sample $K = 3$ next steps and give each a verdict $v \in \lbrace -1, 1 \rbrace$, or 0 if the judge did not answer. A step that is already
 there is not added twice.
 
 **Solve on.** From every new step, write one step after the other until there is an answer. All of these steps are checked as well, and they stay in the

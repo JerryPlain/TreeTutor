@@ -5,7 +5,7 @@
 **MCTS-Guided Data Generation for Process Reward Models**
 
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](#1--install)
-[![Search](https://img.shields.io/badge/search-Monte%20Carlo%20tree%20search-6f42c1)](#how-it-works)
+[![Search](https://img.shields.io/badge/search-MCTS-6f42c1)](#how-it-works)
 [![Checks](https://img.shields.io/badge/checks-SymPy%20%2B%20judge%20model-3B5526?logo=sympy&logoColor=white)](#how-it-works)
 [![Benchmark](https://img.shields.io/badge/benchmark-ProcessBench-2a9d8f)](https://huggingface.co/datasets/Qwen/ProcessBench)
 [![Tests](https://github.com/JerryPlain/VerdictTree/actions/workflows/ci.yml/badge.svg)](https://github.com/JerryPlain/VerdictTree/actions/workflows/ci.yml)
