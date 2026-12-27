@@ -27,6 +27,7 @@ def main(arguments: list[str] | None = None) -> int:
     generate.add_argument("--config", type=Path, default=Path("configs/generate.yaml"))
     generate.add_argument("--out", type=Path, required=True)
     generate.add_argument("--limit", type=int, help="number of problems (default: all)")
+    generate.add_argument("--part", default="1/1", help="2/4: only the second of four parts, for several jobs at once")
     generate.add_argument("--subjects", nargs="+", help="MATH subjects (default: all seven)")
     generate.add_argument("--policy-url", help="overrides policy.base_url of the config")
     generate.add_argument("--judge-url", help="overrides judge.base_url of the config")
@@ -97,6 +98,8 @@ def _generate(options: argparse.Namespace) -> int:
         raise SystemExit(f"{options.config}: unknown search settings {sorted(unknown)}")
     excluded = held_out()
     problems = [p for p in math_problems(options.subjects) if fingerprint(p.text) not in excluded][: options.limit]
+    part, parts = map(int, options.part.split("/"))
+    problems = problems[part - 1 :: parts]
 
     async def run():
         policy_config, judge_config = dict(config["policy"]), dict(config["judge"])

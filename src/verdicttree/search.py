@@ -70,6 +70,7 @@ class Search:
         return tree
 
     async def round(self, tree: Tree, rng: random.Random) -> None:
+        tree.rounds += 1
         node = self._select(tree, rng)
         fresh = await self._expand(tree, node)
         for path in await asyncio.gather(*(self._roll_out(tree, child) for child in fresh)):

@@ -25,6 +25,7 @@ class Node:
     goal: str = ""
     work: str = ""
     born: str = "root"  # "root", "expansion" or "rollout"
+    round: int = 0  # of the search that wrote it, counted from 1
     # Is the step right? Filled in by verify.py.
     verdict: int = 0  # +1 correct, -1 incorrect, 0 no verdict
     tool: str = "unknown"  # "confirmed", "refuted" or "unknown"
@@ -54,13 +55,17 @@ class Tree:
         self.problem = problem
         self.settings = settings or {}
         self.nodes = [Node(id=0, parent=None, visits=1)]
+        self.rounds = 0
 
     @property
     def root(self) -> Node:
         return self.nodes[0]
 
     def add(self, parent: Node, goal: str, work: str, born: str) -> Node:
-        node = Node(id=len(self.nodes), parent=parent.id, depth=parent.depth + 1, goal=goal, work=work, born=born)
+        node = Node(
+            id=len(self.nodes), parent=parent.id, depth=parent.depth + 1, goal=goal, work=work, born=born,
+            round=self.rounds,
+        )  # fmt: skip
         self.nodes.append(node)
         parent.children.append(node.id)
         return node
@@ -94,4 +99,5 @@ class Tree:
         data = json.loads(Path(file).read_text(encoding="utf-8"))
         tree = cls(Problem(**data["problem"]), data["settings"])
         tree.nodes = [Node(**node) for node in data["nodes"]]
+        tree.rounds = max(node.round for node in tree.nodes)
         return tree
