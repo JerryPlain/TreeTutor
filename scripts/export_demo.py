@@ -1,7 +1,7 @@
 """Write the data of the demo page: real search trees, training examples, and a model before and after fine-tuning.
 
     python scripts/small_experiment.py --out runs/small
-    verdicttree generate --config configs/generate.yaml --out runs/math --limit 100
+    treetutor generate --config configs/generate.yaml --out runs/math --limit 100
     python scripts/export_demo.py --small runs/small --trees runs/math/trees/a.json runs/math/trees/b.json
 
 Nothing is picked or polished on the way: the page shows every test solution, and the trees as the search has left them.
@@ -15,8 +15,8 @@ import random
 from collections import Counter
 from pathlib import Path
 
-from verdicttree.dataset import tree_samples, usable_steps
-from verdicttree.tree import Tree
+from treetutor.dataset import tree_samples, usable_steps
+from treetutor.tree import Tree
 
 ROOT = Path(__file__).resolve().parents[1]
 

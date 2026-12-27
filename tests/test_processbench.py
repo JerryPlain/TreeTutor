@@ -3,10 +3,10 @@ import json
 import httpx
 import pytest
 
-from verdicttree import prompts
-from verdicttree.llm import ChatClient, Incomplete, LLMError
-from verdicttree.processbench import first_error, score
-from verdicttree.scripted import ScriptedChat
+from treetutor import prompts
+from treetutor.llm import ChatClient, Incomplete, LLMError
+from treetutor.processbench import first_error, score
+from treetutor.scripted import ScriptedChat
 
 
 async def test_first_error():
@@ -52,7 +52,7 @@ async def test_client_drops_what_was_cut_off_and_the_thoughts():
 
 
 async def test_client_retries_only_what_can_heal(monkeypatch):
-    monkeypatch.setattr("verdicttree.llm.random.uniform", lambda *_: 0)
+    monkeypatch.setattr("treetutor.llm.random.uniform", lambda *_: 0)
     calls = []
 
     def flaky(_):

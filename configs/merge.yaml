@@ -1,8 +1,8 @@
 # LLaMA-Factory: llamafactory-cli export configs/merge.yaml
 # Writes the adapter into the model, so that any server can load it.
 model_name_or_path: Qwen/Qwen2.5-7B-Instruct
-adapter_name_or_path: checkpoints/verdicttree-7b-lora
+adapter_name_or_path: checkpoints/treetutor-7b-lora
 template: qwen
-export_dir: checkpoints/verdicttree-7b
+export_dir: checkpoints/treetutor-7b
 export_size: 5
 export_device: cpu

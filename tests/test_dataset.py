@@ -1,11 +1,11 @@
 import json
 from collections import Counter
 
-from verdicttree import prm800k
-from verdicttree.cli import main
-from verdicttree.dataset import tree_samples
-from verdicttree.scripted import is_right
-from verdicttree.tree import Problem, Tree
+from treetutor import prm800k
+from treetutor.cli import main
+from treetutor.dataset import tree_samples
+from treetutor.scripted import is_right
+from treetutor.tree import Problem, Tree
 
 
 def solution(verdicts: list[int], outcome: int, tools: list[str] | None = None) -> Tree:

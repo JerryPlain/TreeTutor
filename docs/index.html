@@ -3,11 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>VerdictTree: MCTS-Guided Data Generation for Process Reward Models</title>
+    <title>TreeTutor: End-to-End LLM Post-Training with MCTS and Process Reward Models</title>
     <meta name="description" content="A model learns to find the first mistake in a solution, from training data that a tree search writes and labels by itself. See the data, the fine-tuning, and the same model before and after." />
-    <meta property="og:title" content="VerdictTree: MCTS-Guided Data Generation for Process Reward Models" />
+    <meta property="og:title" content="TreeTutor: End-to-End LLM Post-Training with MCTS and Process Reward Models" />
     <meta property="og:description" content="A model learns to find the first mistake in a solution, from training data that a tree search writes and labels by itself." />
-    <meta property="og:image" content="https://jerryplain.github.io/VerdictTree/assets/film.png" />
+    <meta property="og:image" content="https://jerryplain.github.io/TreeTutor/assets/film.png" />
     <meta name="theme-color" content="#0e141c" />
     <link rel="icon" href="https://jerryplain.github.io/assets/img/sz-mark.svg" type="image/svg+xml" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -22,8 +22,8 @@
       <header class="bar">
         <a class="bar__me" href="https://jerryplain.github.io/"><img src="https://jerryplain.github.io/assets/img/sz-mark.svg" alt="" />Shijie Zhou</a>
         <nav class="bar__links">
-          <a href="https://github.com/JerryPlain/VerdictTree">Code</a>
-          <a href="https://github.com/JerryPlain/VerdictTree/blob/main/docs/method.md">Method</a>
+          <a href="https://github.com/JerryPlain/TreeTutor">Code</a>
+          <a href="https://github.com/JerryPlain/TreeTutor/blob/main/docs/method.md">Method</a>
           <a href="#blog">Blog</a>
         </nav>
       </header>
@@ -31,8 +31,8 @@
       <main>
         <div class="hero">
           <div>
-            <h1>VerdictTree</h1>
-            <p class="hero__line">MCTS-Guided Data Generation for Process Reward Models</p>
+            <h1>TreeTutor</h1>
+            <p class="hero__line">End-to-End LLM Post-Training with MCTS and Process Reward Models</p>
           </div>
           <dl class="story">
             <div>
@@ -137,7 +137,7 @@
             </figure>
           </div>
           <h3 class="part__sub">The same at full size, as published</h3>
-          <p class="part__line">VerdictTree follows the method of the GroundedPRM paper. There, a model with 7 billion parameters learns from 40,000 such examples and is tested on ProcessBench: competition problems, and again the question is which step is the first wrong one.</p>
+          <p class="part__line">TreeTutor follows the method of the GroundedPRM paper. There, a model with 7 billion parameters learns from 40,000 such examples and is tested on ProcessBench: competition problems, and again the question is which step is the first wrong one.</p>
           <div class="duels">
             <div class="duel"><h3>Before and after <span>average F1 on ProcessBench</span></h3><p class="ours" style="--v: 79.4"><b>39.7</b><em>after fine-tuning on searched examples</em><i></i></p><p class="other" style="--v: 65.2"><b>32.6</b><em>the same model before</em><i></i></p></div>
             <div class="duel"><h3>Searched, or labelled by human annotators <span>40,000 examples</span></h3><p class="ours" style="--v: 79.4"><b>39.7</b><em>tree search and checks</em><i></i></p><p class="other" style="--v: 78"><b>39.0</b><em>human annotation (PRM800K)</em><i></i></p></div>
@@ -198,13 +198,13 @@
         <section class="part" id="parts">
           <h2>What is in the repository</h2>
           <dl class="parts">
-            <div><dt><a href="https://github.com/JerryPlain/VerdictTree/blob/main/src/verdicttree/search.py">Tree search</a></dt><dd>Monte Carlo tree search over the steps of a solution, for any model behind an OpenAI-style server.</dd></div>
-            <div><dt><a href="https://github.com/JerryPlain/VerdictTree/blob/main/src/verdicttree/claims.py">Calculator check</a></dt><dd>A step is restated as claims, and SymPy tests them in a process of its own with a time limit.</dd></div>
-            <div><dt><a href="https://github.com/JerryPlain/VerdictTree/blob/main/src/verdicttree/verify.py">Judge</a></dt><dd>A second model reads the step and the report, and gives a reason and a verdict.</dd></div>
-            <div><dt><a href="https://github.com/JerryPlain/VerdictTree/blob/main/src/verdicttree/dataset.py">Label rule and data</a></dt><dd>From trees to balanced examples, without any problem that also appears in the test sets.</dd></div>
-            <div><dt><a href="https://github.com/JerryPlain/VerdictTree/blob/main/src/verdicttree/prm800k.py">Human labels</a></dt><dd>PRM800K in exactly the same form, to compare with.</dd></div>
-            <div><dt><a href="https://github.com/JerryPlain/VerdictTree/blob/main/configs/train.yaml">Training</a></dt><dd>The settings to fine-tune a 7B model, and <a href="https://github.com/JerryPlain/VerdictTree/blob/main/scripts/small_experiment.py">the small experiment</a> of this page in one file.</dd></div>
-            <div><dt><a href="https://github.com/JerryPlain/VerdictTree/blob/main/src/verdicttree/processbench.py">Test</a></dt><dd>ProcessBench: find the first wrong step in solutions of other models.</dd></div>
+            <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/src/treetutor/search.py">Tree search</a></dt><dd>Monte Carlo tree search over the steps of a solution, for any model behind an OpenAI-style server.</dd></div>
+            <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/src/treetutor/claims.py">Calculator check</a></dt><dd>A step is restated as claims, and SymPy tests them in a process of its own with a time limit.</dd></div>
+            <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/src/treetutor/verify.py">Judge</a></dt><dd>A second model reads the step and the report, and gives a reason and a verdict.</dd></div>
+            <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/src/treetutor/dataset.py">Label rule and data</a></dt><dd>From trees to balanced examples, without any problem that also appears in the test sets.</dd></div>
+            <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/src/treetutor/prm800k.py">Human labels</a></dt><dd>PRM800K in exactly the same form, to compare with.</dd></div>
+            <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/configs/train.yaml">Training</a></dt><dd>The settings to fine-tune a 7B model, and <a href="https://github.com/JerryPlain/TreeTutor/blob/main/scripts/small_experiment.py">the small experiment</a> of this page in one file.</dd></div>
+            <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/src/treetutor/processbench.py">Test</a></dt><dd>ProcessBench: find the first wrong step in solutions of other models.</dd></div>
           </dl>
         </section>
 

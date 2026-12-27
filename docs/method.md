@@ -3,7 +3,7 @@
 ## Search
 
 A node of the tree is one reasoning step, and the path from the root to it is a partial solution. A node $s$ keeps a number of visits $N(s)$ and a value
-$Q(s)$ between -1 and 1. One round of [`search.py`](../src/verdicttree/search.py) has four moves.
+$Q(s)$ between -1 and 1. One round of [`search.py`](../src/treetutor/search.py) has four moves.
 
 **Select.** Start at the root. While the current node has been expanded, go to the child with the highest score:
 
@@ -35,8 +35,8 @@ The search ends after 8 rounds, or as soon as it has three solutions with a righ
 
 1. The policy model restates the calculations of a step as at most four claims in SymPy syntax. It is told to copy the numbers as they are, also when
    they look wrong.
-2. [`claims.py`](../src/verdicttree/claims.py) parses each claim and lets only a fixed list of functions and operators through; the text is never
-   passed to Python's `eval`. [`sandbox.py`](../src/verdicttree/sandbox.py) tests it in a helper process that is stopped after a time limit.
+2. [`claims.py`](../src/treetutor/claims.py) parses each claim and lets only a fixed list of functions and operators through; the text is never
+   passed to Python's `eval`. [`sandbox.py`](../src/treetutor/sandbox.py) tests it in a helper process that is stopped after a time limit.
 3. The judge model reads the problem, the earlier steps, the step and SymPy's report, and answers with a reason and a verdict.
 
 The final answer is compared with the reference by [Math-Verify](https://github.com/huggingface/Math-Verify).
@@ -56,13 +56,13 @@ At the end, correct and incorrect samples are balanced, and the validation part 
 
 ## Problems that must not be used
 
-[`problems.py`](../src/verdicttree/problems.py) compares normalised problem texts. Everything that appears in the MATH test set or in ProcessBench is kept
+[`problems.py`](../src/treetutor/problems.py) compares normalised problem texts. Everything that appears in the MATH test set or in ProcessBench is kept
 out of the training data. This matters most for the human-labelled baseline: PRM800K contains problems of the MATH test set, and 27,788 of its 97,782
 solutions are left out for this reason.
 
 ## What differs from GroundedPRM
 
-| | GroundedPRM, as described in the paper | VerdictTree | why |
+| | GroundedPRM, as described in the paper | TreeTutor | why |
 |---|---|---|---|
 | calculator | Wolfram Alpha | SymPy | free, offline, the same answer every time |
 | solved to the end | one trajectory from the new node | one from every new step | a verdict becomes a label only with an answer to confirm it; otherwise a wrong step next to a right one is lost |

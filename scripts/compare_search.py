@@ -14,11 +14,11 @@ import random
 from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 
-from verdicttree.dataset import tree_samples
-from verdicttree.scripted import ScriptedChat, make_problem
-from verdicttree.search import Search, SearchSettings
-from verdicttree.tree import Node, Tree
-from verdicttree.verify import Verifier
+from treetutor.dataset import tree_samples
+from treetutor.scripted import ScriptedChat, make_problem
+from treetutor.search import Search, SearchSettings
+from treetutor.tree import Node, Tree
+from treetutor.verify import Verifier
 
 
 class Here:

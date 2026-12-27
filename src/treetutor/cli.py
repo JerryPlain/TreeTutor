@@ -1,4 +1,4 @@
-"""The command line: ``verdicttree demo | generate | show | build | prm800k | evaluate``."""
+"""The command line: ``treetutor demo | generate | show | build | prm800k | evaluate``."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from .tree import Tree
 
 
 def main(arguments: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="verdicttree", description=__doc__.split("\n")[0])
+    parser = argparse.ArgumentParser(prog="treetutor", description=__doc__.split("\n")[0])
     commands = parser.add_subparsers(dest="command", required=True)
 
     demo = commands.add_parser("demo", help="the whole data pipeline on toy problems, without a GPU or a model")

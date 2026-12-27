@@ -13,14 +13,14 @@ lora_rank: 128
 lora_alpha: 256
 lora_target: all
 
-### data, as written by `verdicttree build`
+### data, as written by `treetutor build`
 dataset_dir: data
 dataset: tree_train             # for the human-labelled baseline: prm800k_train
 eval_dataset: tree_val          # and prm800k_val
 cutoff_len: 4096
 
 ### training
-output_dir: checkpoints/verdicttree-7b-lora
+output_dir: checkpoints/treetutor-7b-lora
 num_train_epochs: 6
 per_device_train_batch_size: 4
 gradient_accumulation_steps: 8

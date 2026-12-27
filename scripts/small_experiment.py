@@ -3,7 +3,7 @@
     pip install -e ".[small]"
     python scripts/small_experiment.py --out runs/small
 
-The problems are the toy sums of ``verdicttree demo``, and the model is Qwen2.5-0.5B-Instruct. It is fine-tuned (LoRA) on
+The problems are the toy sums of ``treetutor demo``, and the model is Qwen2.5-0.5B-Instruct. It is fine-tuned (LoRA) on
 the labels that the search and the checks have produced, and never sees a true one. Before and after, it has to find the
 first wrong step in solutions of new problems, where the truth is known. The metrics are those of ProcessBench.
 
@@ -27,14 +27,14 @@ import torch
 from peft import LoraConfig, get_peft_model
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-from verdicttree import prompts
-from verdicttree.dataset import build
-from verdicttree.generate import generate
-from verdicttree.processbench import NO_ERROR, score
-from verdicttree.sandbox import Sandbox
-from verdicttree.scripted import ScriptedChat, is_right, make_problem
-from verdicttree.search import Search, SearchSettings
-from verdicttree.verify import Verifier
+from treetutor import prompts
+from treetutor.dataset import build
+from treetutor.generate import generate
+from treetutor.processbench import NO_ERROR, score
+from treetutor.sandbox import Sandbox
+from treetutor.scripted import ScriptedChat, is_right, make_problem
+from treetutor.search import Search, SearchSettings
+from treetutor.verify import Verifier
 
 FIRST_TEST_PROBLEM = 1_000_000  # far away from the training problems
 

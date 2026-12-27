@@ -1,6 +1,6 @@
 # Third-party notices
 
-VerdictTree's own code is under the [MIT License](LICENSE). This file lists what comes from others.
+TreeTutor's own code is under the [MIT License](LICENSE). This file lists what comes from others.
 
 ## Contained in this repository
 

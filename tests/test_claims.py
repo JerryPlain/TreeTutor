@@ -1,7 +1,7 @@
 import pytest
 
-from verdicttree.claims import test_claim as check_claim
-from verdicttree.claims import test_claims as check_claims
+from treetutor.claims import test_claim as check_claim
+from treetutor.claims import test_claims as check_claims
 
 
 @pytest.mark.parametrize(

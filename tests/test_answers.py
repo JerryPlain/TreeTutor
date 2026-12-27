@@ -2,8 +2,8 @@ import sys
 
 import pytest
 
-from verdicttree.answers import last_boxed, same_answer
-from verdicttree.sandbox import Sandbox, SandboxError
+from treetutor.answers import last_boxed, same_answer
+from treetutor.sandbox import Sandbox, SandboxError
 
 
 def test_last_boxed_counts_braces():

@@ -82,7 +82,7 @@ for (const duel of document.querySelectorAll(".duel")) bars.observe(duel);
 decision();
 dials();
 const [judgements, learned, grown] = await Promise.all(["judgements", "training", "trees"].map(load));
-window.verdicttree = { film: film({ judgements, training: learned }) };
+window.treetutor = { film: film({ judgements, training: learned }) };
 for (const when of document.querySelectorAll("[data-score]")) {
   when.textContent = judgements.solutions.filter((s) => s[when.dataset.score].found === s.truth).length;
 }

@@ -1,21 +1,21 @@
 <div align="center">
 
-# VerdictTree
+# TreeTutor
 
-**MCTS-Guided Data Generation for Process Reward Models**
+**End-to-End LLM Post-Training with MCTS and Process Reward Models**
 
 [![Python](https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white)](#1--install)
 [![Search](https://img.shields.io/badge/search-MCTS-6f42c1)](#how-it-works)
 [![Checks](https://img.shields.io/badge/checks-SymPy%20%2B%20judge%20model-3B5526?logo=sympy&logoColor=white)](#how-it-works)
 [![Benchmark](https://img.shields.io/badge/benchmark-ProcessBench-2a9d8f)](https://huggingface.co/datasets/Qwen/ProcessBench)
-[![Tests](https://github.com/JerryPlain/VerdictTree/actions/workflows/ci.yml/badge.svg)](https://github.com/JerryPlain/VerdictTree/actions/workflows/ci.yml)
+[![Tests](https://github.com/JerryPlain/TreeTutor/actions/workflows/ci.yml/badge.svg)](https://github.com/JerryPlain/TreeTutor/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-<a href="https://jerryplain.github.io/VerdictTree/"><img src="docs/assets/film.webp" width="100%" alt="A chain of calculations ends in a wrong answer, and nothing says which step is to blame. The search goes back, tries another next step, and the mistake shows. The tree grows to 718 checked steps. The steps that are surely right or surely wrong become training examples, a small model learns them, and then it finds the first mistake in new solutions: 46 of 200 right before, 200 after."/></a>
+<a href="https://jerryplain.github.io/TreeTutor/"><img src="docs/assets/film.webp" width="100%" alt="A chain of calculations ends in a wrong answer, and nothing says which step is to blame. The search goes back, tries another next step, and the mistake shows. The tree grows to 718 checked steps. The steps that are surely right or surely wrong become training examples, a small model learns them, and then it finds the first mistake in new solutions: 46 of 200 right before, 200 after."/></a>
 
 <sub>From a wrong answer to a model that finds the mistake. The tree is a toy problem; the examples, the learning curve and the verdicts are those of the <a href="#before-and-after">small experiment</a> below.</sub>
 
-**[Interactive demo](https://jerryplain.github.io/VerdictTree/)** · **[Method in detail](docs/method.md)**
+**[Interactive demo](https://jerryplain.github.io/TreeTutor/)** · **[Method in detail](docs/method.md)**
 
 [Before and after](#before-and-after) · [Why search](#why-search) · [How it works](#how-it-works) · [Reported results](#reported-results) · [Getting started](#getting-started) · [Limits](#what-it-does-not-show) · [Future work](#future-work-reinforcement-learning) · [Citation](#citation)
 
@@ -24,14 +24,14 @@
 A language model solves a problem in many steps, and one slip spoils the rest. The final answer says *that* something went wrong, not *where*. A
 **process reward model** judges every single step, but to train one you need a label for every step, and human annotation is slow and expensive.
 
-VerdictTree makes these labels without human annotators. It lets a model write a whole tree of solutions, checks every step with a calculator and a second model,
+TreeTutor makes these labels without human annotators. It lets a model write a whole tree of solutions, checks every step with a calculator and a second model,
 and keeps a label only where the steps and the final answer tell the same story.
 
 - **The mistake shows by comparison.** From the same start, one next step leads to the right answer and another one does not.
 - **Calculations are calculated.** Every step is restated as claims that SymPy tests. A judge model reads the result and looks at the setup and the logic.
 - **Two signals have to agree.** If every step looks right but the answer is wrong, something was overlooked, and nothing of that solution is used.
 - **From problems to a benchmark.** Search, training data, a baseline with human labels, a training recipe and the evaluation on ProcessBench.
-- **Runs on a laptop first.** `verdicttree demo` runs the whole data pipeline with a toy solver, without a GPU or a model.
+- **Runs on a laptop first.** `treetutor demo` runs the whole data pipeline with a toy solver, without a GPU or a model.
 
 ## Before and after
 
@@ -45,7 +45,7 @@ by SymPy and a toy judge, which misses one mistake in ten. The training never se
 | **after fine-tuning on 2,088 searched examples** | **100** | **100** | **100.0** |
 
 "Right" means that it names exactly the first wrong step, or says that there is none. Before, the model called the very first step wrong in 180 of the 200
-solutions, so most of its hits were luck. The [demo page](https://jerryplain.github.io/VerdictTree/#judge) has all 200 solutions with every word the model
+solutions, so most of its hits were luck. The [demo page](https://jerryplain.github.io/TreeTutor/#judge) has all 200 solutions with every word the model
 said to them. Sums are easy, so this shows that the loop works, not how well it does on hard problems (an earlier run with
 twice the learning rate got 199 of the 200). For those, see the
 [reported results](#reported-results).
@@ -93,7 +93,7 @@ after the first mistake everything is cut, because it builds on that mistake.
 
 ## Reported results
 
-VerdictTree follows the method of [GroundedPRM](https://arxiv.org/abs/2510.14942) (Zhang et al., 2025). **The numbers below are from that paper, not from
+TreeTutor follows the method of [GroundedPRM](https://arxiv.org/abs/2510.14942) (Zhang et al., 2025). **The numbers below are from that paper, not from
 this repository.** They show what such labels can be worth.
 
 <p align="center"><img src="docs/assets/reported.png" width="100%" alt="(a) Average F1 on ProcessBench against the number of training samples. Labels from tree search (GroundedPRM): 35.0, 36.4, 38.0 and 39.7 at 10, 20, 30 and 40 thousand samples. Human annotation (PRM800K): 25.9, 32.7, 35.2 and 39.0. (b) Labels based on steps and answer together 39.7, on steps only 35.0, on the answer only 1.7."/></p>
@@ -117,7 +117,7 @@ Before the fine-tuning, the same model, Qwen2.5-7B-Instruct, has an average F1 o
 ### 1 · Install
 
 ```bash
-git clone https://github.com/JerryPlain/VerdictTree.git && cd VerdictTree
+git clone https://github.com/JerryPlain/TreeTutor.git && cd TreeTutor
 pip install -e ".[dev]"
 ```
 
@@ -125,10 +125,10 @@ pip install -e ".[dev]"
 
 ```bash
 # 20 toy problems: trees and training data in runs/demo
-verdicttree demo
+treetutor demo
 
 # one tree, step by step
-verdicttree show runs/demo/trees/sums_0.json
+treetutor show runs/demo/trees/sums_0.json
 
 pytest -q
 ```
@@ -149,10 +149,10 @@ bash scripts/serve_model.sh deepseek-ai/DeepSeek-R1-Distill-Qwen-32B 8003 2
 
 ```bash
 # without --limit: all 7,500 problems; with --part 1/4 and so on, four jobs share them
-verdicttree generate --config configs/generate.yaml --out runs/math --limit 100
+treetutor generate --config configs/generate.yaml --out runs/math --limit 100
 
 # writes data/tree_train.jsonl and data/tree_val.jsonl
-verdicttree build runs/math --out data
+treetutor build runs/math --out data
 ```
 
 `generate` picks up where it stopped when it is started again. It takes its problems from the MATH training set, and `build` leaves out every problem
@@ -161,7 +161,7 @@ that also appears in the MATH test set or in ProcessBench.
 For the baseline with human labels, in exactly the same form:
 
 ```bash
-verdicttree prm800k --out data --limit 40000
+treetutor prm800k --out data --limit 40000
 ```
 
 ### 5 · Train and merge
@@ -177,9 +177,9 @@ llamafactory-cli export configs/merge.yaml
 ### 6 · Evaluate on ProcessBench
 
 ```bash
-bash scripts/serve_model.sh checkpoints/verdicttree-7b 8010
-verdicttree evaluate --url http://localhost:8010/v1 \
-  --model checkpoints/verdicttree-7b --out runs/processbench
+bash scripts/serve_model.sh checkpoints/treetutor-7b 8010
+treetutor evaluate --url http://localhost:8010/v1 \
+  --model checkpoints/treetutor-7b --out runs/processbench
 ```
 
 An answer without a verdict counts as wrong, and is also reported on its own, so that a broken output format cannot pass for a found mistake.
@@ -188,7 +188,7 @@ An answer without a verdict counts as wrong, and is also reported on its own, so
 <summary><b>Repository structure</b></summary>
 
 ```
-src/verdicttree/
+src/treetutor/
   search.py        the tree search: select, expand and check, solve on, pass back
   verify.py        one step: claims, SymPy's report, the judge's verdict
   claims.py        which claims are allowed, and how SymPy tests them
@@ -249,10 +249,10 @@ import asyncio
 
 from trl.rewards import accuracy_reward
 
-from verdicttree.llm import ChatClient
-from verdicttree.processbench import NO_ERROR, first_error
+from treetutor.llm import ChatClient
+from treetutor.processbench import NO_ERROR, first_error
 
-reward_model = ChatClient("http://localhost:8010/v1", "checkpoints/verdicttree-7b")
+reward_model = ChatClient("http://localhost:8010/v1", "checkpoints/treetutor-7b")
 
 
 async def answer_and_steps(completions, problem, solution, **_):
@@ -284,7 +284,7 @@ with answer and steps. What counts is the difference in right answers on new pro
 
 ## Citation
 
-If VerdictTree is useful to you, please cite this repository ([`CITATION.cff`](CITATION.cff)) and the paper whose method it follows:
+If TreeTutor is useful to you, please cite this repository ([`CITATION.cff`](CITATION.cff)) and the paper whose method it follows:
 
 ```bibtex
 @misc{zhang2025groundedprm,
@@ -299,7 +299,7 @@ If VerdictTree is useful to you, please cite this repository ([`CITATION.cff`](C
 
 ## Acknowledgements
 
-The method is that of [GroundedPRM](https://arxiv.org/abs/2510.14942) ([official code](https://github.com/YaoZ720/GroundedPRMCode)); VerdictTree is a new
+The method is that of [GroundedPRM](https://arxiv.org/abs/2510.14942) ([official code](https://github.com/YaoZ720/GroundedPRMCode)); TreeTutor is a new
 implementation and contains none of its code or data. The data comes from [MATH](https://huggingface.co/datasets/EleutherAI/hendrycks_math),
 [PRM800K](https://github.com/openai/prm800k) and [ProcessBench](https://huggingface.co/datasets/Qwen/ProcessBench). The work is done by
 [SymPy](https://www.sympy.org), [vLLM](https://github.com/vllm-project/vllm), [LLaMA-Factory](https://github.com/hiyouga/LLaMA-Factory) and

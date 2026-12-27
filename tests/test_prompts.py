@@ -1,4 +1,4 @@
-from verdicttree import prompts
+from treetutor import prompts
 
 
 def test_read_step():

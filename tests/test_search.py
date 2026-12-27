@@ -1,10 +1,10 @@
 import pytest
 
-from verdicttree.sandbox import Sandbox
-from verdicttree.scripted import ScriptedChat, is_right, make_problem
-from verdicttree.search import Search, SearchSettings, returns
-from verdicttree.tree import Problem, Tree
-from verdicttree.verify import Verifier
+from treetutor.sandbox import Sandbox
+from treetutor.scripted import ScriptedChat, is_right, make_problem
+from treetutor.search import Search, SearchSettings, returns
+from treetutor.tree import Problem, Tree
+from treetutor.verify import Verifier
 
 
 async def grow(model, problem, **settings) -> Tree:

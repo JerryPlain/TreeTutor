@@ -31,7 +31,7 @@ class ChatClient:
         self.model = model
         self.retries = retries
         self._slots = asyncio.Semaphore(max_concurrency)
-        key = api_key or os.environ.get("VERDICTTREE_API_KEY", "EMPTY")
+        key = api_key or os.environ.get("TREETUTOR_API_KEY", "EMPTY")
         self._http = httpx.AsyncClient(
             base_url=base_url.rstrip("/") + "/",
             headers={"Authorization": f"Bearer {key}"},

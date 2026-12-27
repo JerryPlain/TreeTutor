@@ -39,7 +39,7 @@ def normalize(answer: str) -> str:
 
 
 def same_answer(gold: str, answer: str) -> bool:
-    """Whether two answers are mathematically equal. Run it in a :class:`~verdicttree.sandbox.Sandbox`."""
+    """Whether two answers are mathematically equal. Run it in a :class:`~treetutor.sandbox.Sandbox`."""
     if normalize(gold) == normalize(answer):
         return True
     from math_verify import parse, verify

@@ -1,4 +1,4 @@
-/* The search of src/verdicttree/search.py and the label rule of dataset.py, in JavaScript, with a toy in place of the
+/* The search of src/treetutor/search.py and the label rule of dataset.py, in JavaScript, with a toy in place of the
    language model: it adds up a row of numbers, two at a time and in any order, and now and then slips. */
 
 export function random(seed) {
