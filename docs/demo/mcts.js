@@ -26,6 +26,7 @@ export function problemOf(terms) {
 export const SETTINGS = {
   rounds: 8, children: 3, maxDepth: 40, exploration: 1.414, outcomeWeight: 1, decay: 0.9, wantRight: 3, wantWrong: 3,
   slips: 0.2, overlooks: 0.1, // of the toy solver and of the judge
+  firstOfEqual: false, // among equal scores: draw one, as the repository does, or take the first, so that it can be foretold
 };
 
 /* For each step of a solution, how well it went from there: the later verdicts and the final outcome. */
@@ -114,15 +115,17 @@ export class Search {
     }
     return this;
   }
-  select() {
+  /* walk down by the best score; it changes nothing, so it can also be asked what another curiosity would do */
+  select(exploration = this.settings.exploration) {
     let node = this.root;
     const scores = [];
     while (node.expanded) {
-      const bonus = this.settings.exploration * Math.sqrt(Math.log(node.visits + 1));
+      const bonus = exploration * Math.sqrt(Math.log(node.visits + 1));
       const level = node.children.map((i) => this.nodes[i]).filter((child) => !child.closed)
         .map((child) => ({ id: child.id, value: value(child), curiosity: bonus / Math.sqrt(child.visits + 1) }));
-      const best = Math.max(...level.map((e) => e.value + e.curiosity));
-      node = this.nodes[pick(this.rng, level.filter((e) => e.value + e.curiosity === best)).id];
+      const top = Math.max(...level.map((e) => e.value + e.curiosity));
+      const best = level.filter((e) => e.value + e.curiosity === top);
+      node = this.nodes[(this.settings.firstOfEqual ? best[0] : pick(this.rng, best)).id];
       scores.push({ chosen: node.id, level });
     }
     return { node, scores };

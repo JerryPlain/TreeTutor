@@ -11,13 +11,13 @@
 [![Tests](https://github.com/JerryPlain/VerdictTree/actions/workflows/ci.yml/badge.svg)](https://github.com/JerryPlain/VerdictTree/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-<a href="https://jerryplain.github.io/VerdictTree/"><img src="docs/assets/film.webp" width="100%" alt="A chain of calculations ends in a wrong answer, and nothing says which step is to blame. The search goes back, tries another next step from the same start, and the mistake shows. Then the four moves of Monte Carlo tree search: select, expand and check, solve on, pass back. A tree for a harder problem grows to 718 checked steps, and only the steps on which the checks and the answer agree are kept as training data."/></a>
+<a href="https://jerryplain.github.io/VerdictTree/"><img src="docs/assets/film.webp" width="100%" alt="A chain of calculations ends in a wrong answer, and nothing says which step is to blame. The search goes back, tries another next step, and the mistake shows. The tree grows to 718 checked steps. The steps that are surely right or surely wrong become training examples, a small model learns them, and then it finds the first mistake in new solutions: 46 of 200 right before, 200 after."/></a>
 
-<sub>The search on a toy problem. <b>Blue</b> steps are judged right, <b>red</b> ones wrong; <b>gold</b> marks where the search is.</sub>
+<sub>From a wrong answer to a model that finds the mistake. The tree is a toy problem; the examples, the learning curve and the verdicts are those of the <a href="#before-and-after">small experiment</a> below.</sub>
 
 **[Interactive demo](https://jerryplain.github.io/VerdictTree/)** · **[Method in detail](docs/method.md)**
 
-[Why search](#why-search) · [How it works](#how-it-works) · [Reported results](#reported-results) · [Getting started](#getting-started) · [Limits](#what-it-does-not-show) · [Citation](#citation)
+[Before and after](#before-and-after) · [Why search](#why-search) · [How it works](#how-it-works) · [Reported results](#reported-results) · [Getting started](#getting-started) · [Limits](#what-it-does-not-show) · [Citation](#citation)
 
 </div>
 
@@ -32,6 +32,28 @@ and keeps a label only where the steps and the final answer tell the same story.
 - **Two signals have to agree.** If every step looks right but the answer is wrong, something was overlooked, and nothing of that solution is used.
 - **From problems to a benchmark.** Search, training data, a baseline with human labels, a training recipe and the evaluation on ProcessBench.
 - **Runs on a laptop first.** `verdicttree demo` runs the whole data pipeline with a toy solver, without a GPU or a model.
+
+## Before and after
+
+What does a model gain from such data? One script runs the whole loop on a small scale, in a few minutes on one GPU: it searches 300 sums, labels the steps,
+fine-tunes Qwen2.5-0.5B on them, and lets it judge 200 solutions of new problems. The steps come from the toy solver, which slips on purpose, and are checked
+by SymPy and a toy judge, which misses one mistake in ten. The training never sees a true label.
+
+| Qwen2.5-0.5B-Instruct | right on 100 solutions with a mistake | right on 100 without one | F1 |
+|---|:---:|:---:|:---:|
+| before | 45 | 1 | 2.0 |
+| **after fine-tuning on 2,088 searched examples** | **100** | **100** | **100.0** |
+
+"Right" means that it names exactly the first wrong step, or says that there is none. Before, the model called the very first step wrong in 180 of the 200
+solutions, so most of its hits were luck. The [demo page](https://jerryplain.github.io/VerdictTree/#judge) has all 200 solutions with every word the model
+said to them. Sums are easy, so this shows that the loop works, not how well it does on hard problems (an earlier run with
+twice the learning rate got 199 of the 200). For those, see the
+[reported results](#reported-results).
+
+```bash
+pip install -e ".[small]"
+python scripts/small_experiment.py --out runs/small
+```
 
 ## Why search
 
@@ -73,6 +95,9 @@ VerdictTree follows the method of [GroundedPRM](https://arxiv.org/abs/2510.14942
 this repository.** They show what such labels can be worth.
 
 <p align="center"><img src="docs/assets/reported.png" width="100%" alt="Left: average F1 on ProcessBench against the number of training samples. Labels from tree search: 35.0, 36.4, 38.0 and 39.7 at 10, 20, 30 and 40 thousand samples. Labels by people: 25.9, 32.7, 35.2 and 39.0. Right: labels from steps and answer together 39.7, from steps only 35.0, from the answer only 1.7."/></p>
+
+Before the fine-tuning, the same model, Qwen2.5-7B-Instruct, has an average F1 of 32.6 according to the
+[ProcessBench paper](https://arxiv.org/abs/2412.06559) (table 3, majority of eight answers; 36.8 with a single greedy answer, table 9).
 
 | F1 on ProcessBench | samples | GSM8K | MATH | OlympiadBench | Omni-MATH | average |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
@@ -118,7 +143,7 @@ bash scripts/serve_model.sh deepseek-ai/DeepSeek-R1-Distill-Qwen-32B 8003 2
 ### 4 · Grow trees, and turn them into training data
 
 ```bash
-# without --limit: all 7,500 problems
+# without --limit: all 7,500 problems; with --part 1/4 and so on, four jobs share them
 verdicttree generate --config configs/generate.yaml --out runs/math --limit 100
 
 # writes data/tree_train.jsonl and data/tree_val.jsonl
@@ -170,7 +195,7 @@ src/verdicttree/
   scripted.py      the toy solver behind the demo and the tests
   llm.py, tree.py, answers.py, problems.py, generate.py, cli.py
 configs/           search, training and merging
-scripts/           a model server, the comparison above, the figures
+scripts/           the small experiment, the comparison of searches, a model server, the figures, the data of the demo page
 docs/              the method in detail, and the demo page
 tests/
 ```
@@ -179,8 +204,8 @@ tests/
 
 ## What it does not show
 
-- **No numbers of its own yet.** The pipeline is tested end to end with the toy solver, and over HTTP against a stand-in for the model server. It has
-  not been run with real models at the scale of the paper, so whether it reaches the paper's scores is open.
+- **Not run at the scale of the paper.** Its own numbers are those of the small experiment on sums, and the demo page shows a few trees that Qwen2.5 has
+  grown on real problems. Whether it reaches the paper's scores on ProcessBench is open.
 - **The judge can be wrong.** SymPy covers calculations. Whether a formula fits the problem is for the judge model to say, and the final answer catches
   only a part of its errors.
 - **Mathematics with a checkable answer.** The label rule needs a known final answer, so proofs and open questions are out of reach.

@@ -41,6 +41,8 @@ export class Forest {
     this.focus = new Set();
     this.kept = null;
     this.keptMix = 0;
+    this.selected = null; // a step with a ring around it
+    this.ringed = new Set(); // steps with a gold ring: mistakes that the judge did not see
     this.shape = "round";
     this.blend = 1;
     this.zoom = 0;
@@ -298,7 +300,9 @@ export class Forest {
         g.arc(x, y, r, 0, 7);
         g.fillStyle = rgba(mix(this.colour(view), COLOURS.ink, 0.45), there);
         g.fill();
+        if (this.ringed.has(view.id)) this.ring(x, y, 6.5 * s * size, COLOURS.gold);
       } else this.mark(x, y, node, view, there);
+      if (view.id === this.selected) this.ring(x, y, 15 * size, COLOURS.ink);
     }
     const [x, y] = this.place(this.views[0].p);
     g.beginPath();
@@ -308,6 +312,14 @@ export class Forest {
     if (this.words > 0.01 && this.blend < 0.4) this.write(views);
     this.drawPulses();
     g.restore();
+  }
+  ring(x, y, r, colour) {
+    const { g } = this;
+    g.beginPath();
+    g.arc(x, y, r, 0, 7);
+    g.strokeStyle = rgba(colour, this.alpha);
+    g.lineWidth = 1.8 * this.sizes;
+    g.stroke();
   }
   mark(x, y, node, view, there) {
     const { g } = this;
@@ -339,6 +351,13 @@ export class Forest {
     }
     g.stroke();
   }
+  /* as much of a text as there is room for */
+  fitting(text, room) {
+    if (this.g.measureText(text).width <= room) return text;
+    let end = text.length - 1;
+    while (end > 1 && this.g.measureText(`${text.slice(0, end).trimEnd()}…`).width > room) end -= 1;
+    return `${text.slice(0, end).trimEnd()}…`;
+  }
   write(views) {
     const { g } = this;
     const k = this.sizes;
@@ -353,7 +372,7 @@ export class Forest {
       g.textAlign = "center";
       g.font = `400 ${17 * k}px ${SERIF}`;
       g.fillStyle = rgba(COLOURS.ink, 0.92 * there);
-      g.fillText(node.text, middle, y - 12.5 * k);
+      g.fillText(this.fitting(node.text, Math.min(this.zoom - 6 * k, 2 * (x - middle) + 14 * k)), middle, y - 12.5 * k);
       if (view.note) {
         g.font = `400 ${15.5 * k}px ${SERIF}`;
         g.fillStyle = rgba(view.noteColour || COLOURS.grey, there);
@@ -388,8 +407,8 @@ export class Forest {
   }
 
   /* the step under the pointer */
-  at(x, y) {
-    let best = null, least = 16 * 16;
+  at(x, y, reach = 16) {
+    let best = null, least = reach * reach;
     for (const view of this.views) {
       if (!view || !view.id || view.grown < 1) continue;
       const [px, py] = this.place(view.p);
