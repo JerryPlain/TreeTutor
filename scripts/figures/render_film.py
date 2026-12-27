@@ -1,6 +1,7 @@
 """Take the film of the demo page (docs/demo/film.js) frame by frame: the animated WebP of the README and a still.
 
-With ``--mp4 clip.mp4 --size 1280x800`` it becomes a video instead, which needs ffmpeg.
+With ``--mp4 clip.mp4 --size 1280x800`` it becomes a video instead, which needs ffmpeg. ``--clip`` takes the film without
+a sentence (clip.js), for places where it is shown small.
 
 Needs a Chromium: ``playwright install chromium``, or name one in the environment variable CHROMIUM.
 """
@@ -26,12 +27,11 @@ PAGE = """<!doctype html><style>
 @font-face { font-family: "Source Serif 4"; src: url(/scripts/figures/fonts/SourceSerif4-Regular.ttf); font-weight: 400 }
 @font-face { font-family: "Source Serif 4"; src: url(/scripts/figures/fonts/SourceSerif4-Semibold.ttf); font-weight: 600 }
 </style><canvas id="c"></canvas><script type="module">
-import { Film } from "/docs/demo/film.js";
+import { FILM as Film } from "SOURCE";
 await Promise.all([400, 600].map((w) => document.fonts.load(`${w} 20px "Source Serif 4"`)));
 const read = async (name) => (await fetch(`/docs/demo/data/${name}.json`)).json();
 const canvas = document.getElementById("c");
 const film = new Film(canvas, { judgements: await read("judgements"), training: await read("training") });
-film.brief = BRIEF;
 film.resize(WIDTH, HEIGHT, SCALE);
 let ticks = 0;
 window.at = (tick) => { // sixtieths of a second from the start; null once the film is over
@@ -48,12 +48,13 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-def take(ticks: list[int], size: tuple[int, int], scale: float, brief: bool) -> list[bytes]:
+def take(ticks: list[int], size: tuple[int, int], scale: float, clip: bool) -> list[bytes]:
     """The frames at these moments, as PNG; those past the end are left out."""
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=ROOT))
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    page_text = PAGE
-    for name, value in {"WIDTH": size[0], "HEIGHT": size[1], "SCALE": scale, "BRIEF": str(brief).lower()}.items():
+    page_text = PAGE.replace("FILM", "Clip" if clip else "Film")
+    page_text = page_text.replace("SOURCE", "/scripts/figures/clip.js" if clip else "/docs/demo/film.js")
+    for name, value in {"WIDTH": size[0], "HEIGHT": size[1], "SCALE": scale}.items():
         page_text = page_text.replace(name, str(value))
     taken = []
     with sync_playwright() as play:
@@ -72,13 +73,13 @@ def take(ticks: list[int], size: tuple[int, int], scale: float, brief: bool) -> 
     return taken
 
 
-def film(fps: int, size: tuple[int, int], scale: float, brief: bool, workers: int) -> list[bytes]:
+def film(fps: int, size: tuple[int, int], scale: float, clip: bool, workers: int) -> list[bytes]:
     """Every worker films its own stretch: the clock is the film's own, so the pieces fit together."""
     ticks = [60 * i // fps for i in range(1, 60 * fps)]
     long = 3 * fps
     pieces = [ticks[i : i + long] for i in range(0, len(ticks), long)]
     with concurrent.futures.ProcessPoolExecutor(workers) as pool:
-        taken = pool.map(take, pieces, *([value] * len(pieces) for value in (size, scale, brief)))
+        taken = pool.map(take, pieces, *([value] * len(pieces) for value in (size, scale, clip)))
         return [frame for piece in taken for frame in piece]
 
 
@@ -91,7 +92,7 @@ def write_mp4(frames: list[bytes], fps: int, file: Path, quality: int) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--brief", action="store_true", help="only the titles, for a film that is shown small")
+    parser.add_argument("--clip", action="store_true", help="the film without a sentence")
     parser.add_argument("--fps", type=int, default=15)
     parser.add_argument("--size", default="1280x720", help="of the picture before scaling")
     parser.add_argument("--scale", type=float, default=1.0)
@@ -106,11 +107,11 @@ def main() -> None:
     if args.stills:
         seconds = sorted(args.stills)
         for second, frame in zip(
-            seconds, take([round(60 * second) for second in seconds], size, args.scale, args.brief)
+            seconds, take([round(60 * second) for second in seconds], size, args.scale, args.clip)
         ):
             (args.out / f"film_{second:g}s.png").write_bytes(frame)
         return
-    frames = film(args.fps, size, args.scale, args.brief, args.workers)
+    frames = film(args.fps, size, args.scale, args.clip, args.workers)
     if args.mp4:
         write_mp4(frames, args.fps, args.mp4, args.quality)
         print(args.mp4, len(frames) / args.fps, "s", round(args.mp4.stat().st_size / 1e6, 1), "MB")

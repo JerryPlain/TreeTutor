@@ -22,7 +22,6 @@ export class Film {
     this.forest = new Forest(canvas);
     this.told = told;
     this.small = false;
-    this.brief = false; // only the titles, for a film that is shown small
     this.runs = 0; // how often it has been shown to the end
     const { solutions } = data.judgements;
     this.training = data.training;
@@ -72,13 +71,13 @@ export class Film {
     // ---- the answer is wrong, but where did it go wrong?
     f.clear();
     // a short calculation where there is little room
-    const [problem, going, mended] = this.small || this.brief
+    const [problem, going, mended] = this.small
       ? [problemOf(NUMBERS.slice(0, 3)), [42, 36, 36], [34, 34]]
       : [problemOf(NUMBERS), [42, 36, 50, 41, 47, 47], [34, 48, 39, 45, 45]];
     f.frame = { x: 0.05, y: this.small ? 0.36 : 0.3, w: 0.9, h: this.small ? 0.58 : 0.62 };
     [f.columns, f.rows] = [problem.terms.length, 3];
     f.words = 1;
-    f.sizes = Math.max(0.76, this.unit * (this.brief ? 2.2 : 1.3));
+    f.sizes = Math.max(0.76, this.unit * 1.3);
     f.shape = "flat";
     f.blend = f.zoom = 0;
     const story = new Search(problem, {}, 1);
@@ -236,14 +235,14 @@ export class Film {
       f.draw();
       f.frame = kept;
     }
-    const top = this.small ? 0.33 * height : Math.max(158 * this.unit, (this.brief ? 0.27 : 0.235) * height);
+    const top = this.small ? 0.33 * height : Math.max(158 * this.unit, 0.235 * height);
     const panels = [null, this.drawTable, this.drawCurve, this.drawSheet, this.drawDots];
     g.save();
     panels.forEach((paint, i) => {
       const x = (i - this.pan) * this.panel;
       if (!paint || x <= -this.panel || x >= width) return;
       const inside = Math.min(1, 1 + x / this.panel, (width - x) / this.panel); // fades where it enters and leaves
-      const edge = (this.small || this.brief ? 0.05 : 0.075) * this.panel;
+      const edge = (this.small ? 0.05 : 0.075) * this.panel;
       const box = { x: x + edge, y: top, w: this.panel - 2 * edge, h: height - top - 0.07 * height, a: ease(inside) * this.out };
       box.k = Math.min(box.w / 500, box.h / 372); // the size of the writing
       if (box.a > 0) paint.call(this, g, box);
@@ -418,8 +417,7 @@ export class Film {
   words(g) {
     const u = this.unit;
     const { title, line } = this.caption;
-    this.text(g, title, 62 * u, (this.brief ? 100 : 82) * u, (this.brief ? 50 : 42) * u, INK, { weight: 600, a: 0.96 * this.out });
-    if (this.brief) return;
+    this.text(g, title, 62 * u, 82 * u, 42 * u, INK, { weight: 600, a: 0.96 * this.out });
     let x = 63 * u;
     for (const [part, colour] of line) x += this.text(g, part, x, 122 * u, 24 * u, colour === GREY ? [184, 194, 207] : colour, { a: this.out });
   }
