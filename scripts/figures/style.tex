@@ -1,0 +1,38 @@
+% The look of the paper figures: Times, as wide as a two-column page, two signal colours and one accent.
+\documentclass{article}
+\usepackage{mathptmx,amsmath,amssymb,tikz}
+\DeclareSymbolFont{symbols}{OMS}{cmsy}{m}{n}
+\renewcommand\ttdefault{cmtt}
+\usetikzlibrary{arrows.meta,calc}
+\DeclareMathSizes{8}{8}{6}{5}\DeclareMathSizes{7}{7}{5.2}{5}\DeclareMathSizes{6.4}{6.4}{5}{5}
+% The page is as large as the drawing.
+\newsavebox\drawing
+\newenvironment{paperfigure}{\begin{lrbox}{\drawing}\begin{tikzpicture}}{\end{tikzpicture}\end{lrbox}%
+  \pdfpagewidth=\dimexpr\wd\drawing+4pt\relax \pdfpageheight=\dimexpr\ht\drawing+\dp\drawing+4pt\relax
+  \hoffset=-1in \voffset=-1in \shipout\vbox{\kern2pt\hbox{\kern2pt\usebox\drawing}}}
+\definecolor{ink}{HTML}{1C1C1C}
+\definecolor{soft}{HTML}{6B6B6B}
+\definecolor{line}{HTML}{BDBDBD}
+\definecolor{correct}{HTML}{2C66A8}
+\definecolor{mistake}{HTML}{C5404F}
+\definecolor{focus}{HTML}{D98E04}
+
+\tikzset{
+  every picture/.style={color=ink, line width=0.5pt, >={Stealth[length=1.7mm, width=1.3mm]}},
+  every node/.style={inner sep=1pt, font=\fontsize{8}{9.4}\selectfont},
+  small/.style={font=\fontsize{7}{8.2}\selectfont},
+  tiny text/.style={font=\fontsize{6.4}{7.4}\selectfont},
+  dim/.style={text=soft},
+  flow/.style={->, line width=0.6pt, draw=ink},
+  model/.style={draw=ink, fill=black!4, line width=0.6pt, align=center, inner sep=3pt, minimum height=7mm},
+  title/.style={anchor=base west, inner sep=0pt, font=\fontsize{9}{10}\selectfont\bfseries},
+  edge/.style={draw=line, line width=0.7pt},
+}
+
+% Marks of a step: right, wrong, not judged; and the final answer.
+\newcommand{\good}[1]{\fill[correct, draw=white, line width=0.5pt] (#1) circle[radius=1.35mm];
+  \draw[white, line width=0.65pt, line cap=round, line join=round] ($(#1)+(-0.62mm,-0.02mm)$) -- ++(0.42mm,-0.46mm) -- ++(0.82mm,0.98mm);}
+\newcommand{\bad}[1]{\fill[mistake, draw=white, line width=0.5pt] (#1) circle[radius=1.35mm];
+  \draw[white, line width=0.65pt, line cap=round] ($(#1)+(-0.5mm,-0.5mm)$) -- ++(1mm,1mm) ($(#1)+(-0.5mm,0.5mm)$) -- ++(1mm,-1mm);}
+\newcommand{\open}[1]{\fill[white, draw=line, line width=0.6pt] (#1) circle[radius=1.2mm];}
+\newcommand{\answer}[2]{\fill[#1, draw=white, line width=0.5pt] ($(#2)+(-1.15mm,-1.15mm)$) rectangle ++(2.3mm,2.3mm);}

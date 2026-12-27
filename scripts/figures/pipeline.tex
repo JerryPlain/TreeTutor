@@ -1,0 +1,126 @@
+% The method in one figure: docs/assets/pipeline. Built by draw_figures.py.
+\input{style}
+
+% One of the four moves of the search. #1 x of the root, #2 how much of the tree there is (1 to 4)
+\newcommand{\searchtree}[2]{%
+  \begin{scope}[shift={(#1,8.9)}]
+    \coordinate (q) at (0.1,0);
+    \coordinate (a) at (-0.42,-0.62); \coordinate (b) at (0.42,-0.62);
+    \coordinate (c) at (0.02,-1.24); \coordinate (d) at (0.74,-1.24);
+    \coordinate (e) at (-0.5,-1.9); \coordinate (f) at (0.02,-1.9); \coordinate (g) at (0.54,-1.9);
+    \coordinate (E) at (-0.5,-2.85); \coordinate (F) at (0.02,-2.85); \coordinate (G) at (0.54,-2.85);
+    \ifnum#2=1 \draw[focus!45, line width=3.2pt, line cap=round, line join=round] (q) -- (b) -- (c); \fi
+    \draw[edge] (q) -- (a) (q) -- (b) (b) -- (c) (b) -- (d);
+    \ifnum#2=2 \draw[focus!45, line width=3.2pt, line cap=round] (c) -- (e) (c) -- (f) (c) -- (g); \fi
+    \ifnum#2>1 \draw[edge] (c) -- (e) (c) -- (f) (c) -- (g); \fi
+    \ifnum#2=3 \draw[focus!45, line width=3.2pt, line cap=round] (e) -- (E) (f) -- (F) (g) -- (G); \fi
+    \ifnum#2>2 \draw[soft, line width=0.8pt, dash pattern=on 0.5pt off 1.7pt, line cap=round] (e) -- (E) (f) -- (F) (g) -- (G); \fi
+    \ifnum#2=4
+      \foreach \from/\to in {F/f, f/c, c/b, b/q} \draw[focus, line width=0.9pt, ->, shorten >=1.5mm, shorten <=1.5mm] (\from) -- (\to);
+      \foreach \from/\to in {E/e, e/c, G/g, g/c} \draw[focus, line width=0.9pt, ->, shorten >=1.5mm, shorten <=1.5mm] (\from) -- (\to);
+    \fi
+    \fill[ink] (q) circle[radius=0.95mm];
+    \bad{a} \good{b} \good{c} \bad{d}
+    \ifnum#2>1 \good{e} \good{f} \bad{g} \fi
+    \ifnum#2>2 \answer{correct}{E} \answer{correct}{F} \answer{mistake}{G} \fi
+  \end{scope}}
+
+% The word under "answer"
+\newcommand{\outcome}[1]{\ifnum#1=1 \textcolor{correct}{right}\else \textcolor{mistake}{wrong}\fi}
+
+% A row of marked steps. #1 left, #2 y, #3 the marks, #4 name of the coordinates
+\newcommand{\steps}[4]{%
+  \edef\marklist{#3}%
+  \foreach \mark [count=\i from 0] in \marklist \coordinate (#4\i) at ($(#1,#2)+(0.42*\i,0)$);
+  \draw[edge] (#40) -- (#43);
+  \foreach \mark [count=\i from 0] in \marklist {\csname\mark\endcsname{#4\i}}}
+
+\begin{document}
+\begin{paperfigure}
+  % ---------------------------------------------------------------- (a) search
+  \node[title] at (0,9.5) {(a) Tree search};
+  \foreach \x/\part/\name/\what in {
+    0.75/1/Select/{highest $Q+U$},
+    2.85/2/Expand/{$K=3$ next steps},
+    4.95/3/Solve on/{to an answer},
+    7.05/4/Pass back/{update $Q$ and $N$}} {
+    \searchtree{\x}{\part}
+    \node[small, anchor=base] at (\x+0.05,5.5) {\textbf{\name}};
+    \node[tiny text, dim, anchor=base] at (\x+0.05,5.17) {\what};
+  }
+  \node[small, anchor=west] at (0.98,8.98) {problem $q$};
+  \foreach \x in {1.85,3.95,6.05} \draw[->, soft] (\x-0.13,7.3) -- ++(0.32,0);
+
+  % ---------------------------------------------------------------- (b) check
+  \node[title] at (9.05,9.5) {(b) Step check};
+  \node[small, align=left, anchor=north west] at (9.0,9.14) {step $s_t$: \emph{``Base 6 and height 5}\\\emph{give the area $6\cdot 5/2=16$.''}};
+  \node[model, small, minimum width=13mm] (sympy) at (9.8,7.0) {SymPy};
+  \node[model, small, minimum width=13mm] (judge) at (11.6,5.72) {Judge\\model};
+  \draw[flow] (9.8,8.36) -- (sympy);
+  \node[small, anchor=west] at (9.86,7.98) {claim};
+  \node[tiny text, anchor=west] at (9.86,7.66) {\texttt{6*5/2 == 16}};
+  \draw[flow] (sympy.south) |- node[small, pos=0.74, below, yshift=-1.5pt] {false: 15} (judge.west);
+  \draw[flow] (11.6,8.36) -- (judge);
+  \draw[flow] (judge.east) -- node[small, above, yshift=1pt] {$v_t=-1$} (13.32,5.72);
+
+  \draw[flow] (7.95,8.28) -- node[small, above, yshift=1pt] {each step} (8.95,8.28);
+
+  % ---------------------------------------------------------------- (c) label
+  \node[title] at (13.45,9.5) {(c) Labels};
+  \draw[line width=0.7pt] (13.45,9.16) -- (17.5,9.16) (13.45,5.25) -- (17.5,5.25);
+  \draw[line width=0.4pt] (13.45,8.68) -- (17.5,8.68);
+  \node[small, anchor=base west] at (13.45,8.83) {steps}; \node[small, anchor=base west] at (15.2,8.83) {answer};
+  \node[small, anchor=base west] at (16.12,8.83) {kept};
+  \foreach \marks/\result/\kept [count=\n from 0] in {
+    {good,good,good,good}/1/{all steps},
+    {good,good,bad,open}/0/{up to mistake},
+    {good,good,good,good}/0/{none},
+    {good,bad,good,good}/1/{none}} {
+    \steps{13.62}{8.24-0.84*\n}{\marks}{l}
+    \node[small, anchor=base west] at (15.2,8.16-0.84*\n) {\outcome{\result}};
+    \node[small, anchor=base west] at (16.12,8.16-0.84*\n) {\kept};
+  }
+
+  % ---------------------------------------------------------------- the marks
+  \begin{scope}[shift={(0,4.62)}, every node/.append style={tiny text, dim, anchor=base west}]
+    \coordinate (k1) at (0.15,0); \good{k1} \node at (0.32,-0.07) {right step};
+    \coordinate (k2) at (1.75,0); \bad{k2} \node at (1.92,-0.07) {wrong step};
+    \coordinate (k3) at (3.42,0); \open{k3} \node at (3.59,-0.07) {not judged};
+    \coordinate (k4) at (5.05,0); \answer{correct}{k4} \coordinate (k5) at (5.35,0); \answer{mistake}{k5}
+    \node at (5.52,-0.07) {right or wrong answer};
+  \end{scope}
+
+  % ---------------------------------------------------------------- (d) reward model
+  \node[title] at (13.45,3.92) {(d) Fine-tuning};
+  \draw[flow] (16.8,5.25) -- node[small, left, xshift=-1pt, pos=0.42] {training samples} (16.8,3.68);
+  \node[small, align=left, anchor=north west] at (13.4,3.68) {input: $q$, $s_1,\dots,s_{t-1}$, $s_t$\\[1pt]target: reason, $\boxed{\text{incorrect}}$};
+  \node[model, minimum width=38mm] (reward) at (15.45,1.95) {\textbf{Reward model} $R_\phi$\\[-1pt]{\fontsize{7}{8}\selectfont Qwen2.5-7B-Instruct}};
+  \draw[flow] (15.45,2.8) -- node[small, right, xshift=2pt] {LoRA} (reward);
+  \draw[flow] (reward) -- node[small, right, xshift=2pt] {test} (15.45,0.98);
+  \steps{13.62}{0.52}{good,good,bad,open}{p}
+  \node[small, anchor=west, align=left] at (15.15,0.5) {ProcessBench: where\\is the first mistake?};
+
+  % ---------------------------------------------------------------- (e) reinforcement learning
+  \node[title] (rl) at (0,3.92) {(e) RL post-training \textnormal{(future work)}};
+  \draw[dash pattern=on 2.2pt off 1.8pt, draw=soft, line width=0.5pt] (0,0.05) rectangle (12.1,3.72);
+  \node[model, minimum width=17mm, minimum height=10mm] (solver) at (1.15,1.87) {\textbf{Solver} $\pi_\theta$};
+  \foreach \x/\head in {3.45/{steps, marked by $R_\phi$}, 6.35/{answer}, 7.55/{reward $r_i$}, 9.15/{$r_i-\bar r$}, 10.55/{likelihood}}
+    \node[small, anchor=base west] at (\x,3.3) {\head};
+  \draw[line width=0.4pt] (3.45,3.15) -- (11.85,3.15);
+  \foreach \marks/\result/\r/\gain/\change/\colour [count=\n from 0] in {
+    {good,good,good,good}/1/{$1+1$}/{$+1.00$}/{$\upuparrows$}/correct,
+    {good,bad,open,open}/1/{$1+\tfrac14$}/{$+0.25$}/{$\uparrow$}/correct,
+    {good,good,good,bad}/0/{$0+\tfrac34$}/{$-0.25$}/{$\downarrow$}/mistake,
+    {bad,open,open,open}/0/{$0+0$}/{$-1.00$}/{$\downdownarrows$}/mistake} {
+    \steps{3.62}{2.8-0.6*\n}{\marks}{o}
+    \node[small, anchor=base west] at (6.35,2.72-0.6*\n) {\outcome{\result}};
+    \node[small, anchor=base west] at (7.55,2.72-0.6*\n) {\r};
+    \node[small, anchor=base west, text=\colour] at (9.15,2.72-0.6*\n) {\gain};
+    \node[anchor=base, text=\colour] at (11.1,2.72-0.6*\n) {\change};
+  }
+  \draw[flow] (solver) -- node[small, above, align=center, yshift=1pt] {$G$ solutions} (3.38,1.87);
+  \draw[flow, draw=focus, line width=0.9pt] (11.1,0.74) |- node[small, pos=0.77, fill=white, text=focus, inner sep=3pt] {GRPO update} (1.15,0.38) -- (solver);
+  \draw[flow] (reward.west) -- node[small, above, yshift=1pt] {marks} (12.1,1.95);
+  \draw[flow, dash pattern=on 2.2pt off 1.8pt] (8.4,3.72) -- node[small, right, xshift=1pt, align=left] {a better solver\\grows new trees} (8.4,5.05);
+\end{paperfigure}
+\end{document}

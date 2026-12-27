@@ -1,4 +1,4 @@
-"""The human baseline: steps that people labelled, from OpenAI's PRM800K, in the same form as ours."""
+"""The human baseline: steps labelled by human annotators, from OpenAI's PRM800K, in the same form as ours."""
 
 from __future__ import annotations
 
