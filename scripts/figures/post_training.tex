@@ -1,0 +1,88 @@
+% The small run of the whole loop: docs/assets/post_training. Built by draw_figures.py, which writes results.tex from docs/demo/data/solver.json.
+\input{style}
+\input{results}
+\colorlet{early}{mistake!32}
+\colorlet{number}{mistake!62}
+
+% A bar. #1 y, #2 name, #3 value in per cent, #4 colour
+\newcommand{\valuebar}[4]{%
+  \node[tiny text, anchor=base east] at (1.96,#1+0.055) {#2};
+  \fill[#4] (2.04,#1) rectangle ++(#3*0.0155,0.23);
+  \node[tiny text, anchor=base west] at (2.09+#3*0.0155,#1+0.055) {#3};}
+
+% The axes of one length of the sums. #1 title, #2 1 to write the numbers at the axis
+\newcommand{\axes}[2]{%
+  \foreach \v in {0,25,50,75,100} {
+    \draw[line!55, line width=0.4pt] (0,\v) -- (100,\v);
+    \ifnum#2=1 \node[tiny text, anchor=east] at (-2.5,\v) {\v}; \fi
+  }
+  \draw[line width=0.6pt] (0,0) -- (100,0);
+  \foreach \u in {0,20,40,60,80,100} {
+    \draw[line width=0.5pt] (\u,0) -- ++(0,-0.06cm);
+    \node[tiny text, anchor=base] at (\u,-10) {\u};
+  }
+  \node[small, anchor=base] at (50,105) {#1};}
+
+\tikzset{one run/.style={line width=0.4pt, opacity=0.45, solid}, all runs/.style={line width=1.2pt, line join=round},
+  look Answer/.style={ink}, look Both/.style={focus}, look Exact/.style={soft, dash pattern=on 3pt off 1.2pt},
+  look Steps/.style={soft, dash pattern=on 0.9pt off 1.1pt}}
+
+% The four rewards of one length. #1 Easy or Hard
+\newcommand{\curves}[1]{%
+  \foreach \kind in {Steps, Exact, Answer, Both} {
+    \edef\all{\csname runs\kind#1\endcsname}
+    \foreach \run in \all \draw[look \kind, one run] \run;
+    \edef\average{\csname mean\kind#1\endcsname}
+    \draw[look \kind, all runs] \average;
+  }}
+
+\begin{document}
+\begin{paperfigure}
+  % ---------------------------------------------------------------- (a) the reward model
+  \node[title] at (0,5.0) {(a) Reward model (PRM)};
+  \node[small, anchor=base west] at (0,4.52) {first mistakes found (\%)};
+  \valuebar{4.1}{12 numbers, before}{\foundBeforeEasy}{line}
+  \valuebar{3.84}{after}{\foundAfterEasy}{correct}
+  \valuebar{3.42}{20 numbers, before}{\foundBeforeHard}{line}
+  \valuebar{3.16}{after}{\foundAfterHard}{correct}
+  \node[small, anchor=base west] at (0,2.45) {after, by kind of mistake (20 numbers)};
+  \valuebar{2.03}{stops too early}{\foundStopsHard}{correct}
+  \valuebar{1.73}{wrong number}{\foundNumberHard}{correct}
+  \valuebar{1.43}{wrong calculation}{\foundCalculationHard}{correct}
+  \draw[line width=0.6pt] (2.04,3.1) -- (2.04,4.4) (2.04,1.35) -- (2.04,2.33);
+
+  % ---------------------------------------------------------------- (b) the solver
+  \node[title] at (4.55,5.0) {(b) Solver: right answers to new problems (\%)};
+  \begin{scope}[shift={(5.1,0.92)}, x=0.0315cm, y=0.0352cm]
+    \axes{12 numbers}{1}
+    \curves{Easy}
+  \end{scope}
+  \begin{scope}[shift={(8.75,0.92)}, x=0.0315cm, y=0.0352cm]
+    \axes{20 numbers}{0}
+    \curves{Hard}
+    \foreach \y/\words/\look in {\rightAnswerHard/{answer only}/ink, \rightExactHard/{answer + exact check}/soft, \rightBothHard/{answer + PRM}/focus, \rightStepsHard/{PRM only}/soft}
+      \node[tiny text, anchor=west, text=\look] at (102,\y) {\words};
+  \end{scope}
+  \node[small, anchor=base] at (8.5,0.12) {GRPO updates};
+
+  % ---------------------------------------------------------------- (c) why
+  \node[title] at (14.55,5.0) {(c) What goes wrong};
+  \node[small, anchor=base west] at (14.55,4.52) {first mistake, 20 numbers};
+  \foreach \y/\name/\none/\stops/\other/\calculation in \mistakeRows {
+    \begin{scope}[shift={(16.05,\y)}, x=0.031cm]
+      \node[tiny text, anchor=base east] at (-2,0.06) {\name};
+      \fill[correct] (0,0) rectangle (\none,0.25);
+      \fill[early] (\none,0) rectangle ++(\stops,0.25);
+      \fill[number] (\none+\stops,0) rectangle ++(\other,0.25);
+      \fill[mistake] (100-\calculation,0) rectangle (100,0.25);
+      \foreach \x in {\none, \none+\stops, \none+\stops+\other} \draw[white, line width=0.6pt] (\x,0) -- ++(0,0.25);
+    \end{scope}
+  }
+  \node[tiny text, dim, anchor=base west] at (14.55,3.62) {after 20 updates};
+  \node[tiny text, dim, anchor=base west] at (14.55,2.12) {after 100 updates};
+  \foreach \x/\y/\colour/\words in {0/0.52/correct/{no mistake}, 1.95/0.52/early/{stops too early}, 0/0.2/number/{wrong number}, 1.95/0.2/mistake/{wrong calculation}} {
+    \fill[\colour] (14.55+\x,\y) rectangle ++(0.2,0.2);
+    \node[tiny text, anchor=base west] at (14.8+\x,\y+0.03) {\words};
+  }
+\end{paperfigure}
+\end{document}

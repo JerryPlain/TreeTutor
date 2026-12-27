@@ -4,9 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>TreeTutor: End-to-End LLM Post-Training with MCTS and Process Reward Models</title>
-    <meta name="description" content="A model learns to find the first mistake in a solution, from training data that a tree search writes and labels by itself. See the data, the fine-tuning, and the same model before and after." />
+    <meta name="description" content="A tree search writes and labels training data, a process reward model learns from it to find the first wrong step, and GRPO trains the solver. See the data, both trainings, and what each reward teaches." />
     <meta property="og:title" content="TreeTutor: End-to-End LLM Post-Training with MCTS and Process Reward Models" />
-    <meta property="og:description" content="A model learns to find the first mistake in a solution, from training data that a tree search writes and labels by itself." />
+    <meta property="og:description" content="A tree search writes and labels training data, a process reward model learns from it to find the first wrong step, and GRPO trains the solver." />
     <meta property="og:image" content="https://jerryplain.github.io/TreeTutor/assets/film.png" />
     <meta name="theme-color" content="#0e141c" />
     <link rel="icon" href="https://jerryplain.github.io/assets/img/sz-mark.svg" type="image/svg+xml" />
@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" integrity="sha384-5TcZemv2l/9On385z///+d7MSYlvIEw9FuZTIdZ14vJLqWphw7e7ZPuOiCHJcFCP" crossorigin="anonymous" />
     <link rel="stylesheet" href="demo/showcase.css?v=1" />
-    <link rel="stylesheet" href="demo/demo.css?v=2" />
+    <link rel="stylesheet" href="demo/demo.css?v=3" />
   </head>
   <body>
     <div class="wrap">
@@ -41,11 +41,11 @@
             </div>
             <div>
               <dt>Goal</dt>
-              <dd>Train a model that <b>finds the first wrong step</b>, with examples that a tree search writes and labels by itself. No human marks anything.</dd>
+              <dd>Train a process reward model (PRM) that <b>finds the first wrong step</b>, with examples that a tree search writes and labels by itself. Then use it to teach the model that solves the problems.</dd>
             </div>
             <div>
               <dt>Outcome</dt>
-              <dd>The whole way from problems to a trained judge. In a small test on 200 new solutions, a model judged <b><span data-score="before">46</span> rightly before and <span data-score="after">200</span> after</b> it had learned from this data.</dd>
+              <dd>The whole way, run on a small scale. The reward model finds <b>73 % of the first mistakes</b> instead of 24 %, and the solver gets <b>90 % of new sums right</b> instead of 36 %. It also shows how <a href="#solver">points for steps can go wrong</a>.</dd>
             </div>
           </dl>
         </div>
@@ -146,6 +146,52 @@
           <p class="fine">These three are not results of this repository. Sources: Zhang et al., <a href="https://arxiv.org/abs/2510.14942">GroundedPRM</a>, tables 2 and 3; for the model before, Qwen2.5-7B-Instruct, Zheng et al., <a href="https://arxiv.org/abs/2412.06559">ProcessBench</a>, table 3 (majority of eight answers; with a single greedy answer it reaches 36.8, table 9).</p>
         </section>
 
+        <section class="part" id="solver">
+          <h2>Then it teaches the solver</h2>
+          <p class="part__line">A model that finds mistakes is a means to an end: a model that makes fewer of them. So now the reward model stays as it is, and the solver learns from it, by reinforcement learning (GRPO). The solver writes eight solutions to one problem, and each gets a reward. What is better than the average of the eight will be written more often, what is worse less often. These are the real solutions of the first update.</p>
+          <div class="keys keys--top">
+            <div class="seg" id="lengthPick" role="group" aria-label="How many numbers a problem adds up"></div>
+            <div class="seg" id="rewardPick" role="group" aria-label="What the reward looks at"></div>
+            <button type="button" class="btn keys__kept" id="groupNext">Another problem</button>
+          </div>
+          <p class="tree__problem"><span>Compute</span> <b id="groupProblem"></b></p>
+          <div class="eight">
+            <div>
+              <div class="eight__head" aria-hidden="true"><span></span><span>The steps</span><span>Answer</span><span>Reward</span><span>Against the average</span></div>
+              <ol class="eight__rows" id="groupRows"></ol>
+              <p class="eight__says" id="groupSays" aria-live="polite"></p>
+            </div>
+            <aside class="eight__sheet" id="groupSheet" aria-live="polite"></aside>
+          </div>
+          <p class="fine">Reward: 1 point for a right answer, plus the share of steps before the first mistake that the reward model finds. Blue: a step that the reward model calls right. Red: the first one that it calls wrong. Click a solution to read it.</p>
+
+          <h3 class="part__sub" id="learnedTitle">Does the solver get better?</h3>
+          <p class="part__line">Yes, a lot. But the best teacher is the answer alone. Slide back to 20 updates to see what points for the steps do: the solver learns to stop early.</p>
+          <div class="learned">
+            <figure>
+              <figcaption>New problems solved, in per cent</figcaption>
+              <svg id="learned" class="curve" role="img" aria-label="The share of new problems that the solver solves, during the training, for each kind of reward"></svg>
+              <p class="learners__head"><span>Points for</span><span>Solved</span></p>
+              <ul class="learners" id="learners"></ul>
+              <p class="learners__key" id="wrongKey"></p>
+            </figure>
+            <div>
+              <label class="slide"><span>Look at the solver</span><output id="updateOut"></output><input type="range" id="updateIn" /></label>
+              <p class="learned__count"><b class="ours" id="solvedCount"></b><span id="solvedAll"></span></p>
+              <div class="dots__grid learned__dots" id="solved" role="img"></div>
+              <p class="spot__problem learned__problem"><span>Compute</span> <b id="testProblem"></b> <span>= <span id="testAnswer"></span></span></p>
+              <ol class="written" id="testSolution"></ol>
+              <p class="learned__says" id="testSays" aria-live="polite"></p>
+              <button type="button" class="btn" id="testNext">Another problem</button>
+            </div>
+          </div>
+          <div class="reasons">
+            <div><h4>Writing less pays</h4><p>The points for the steps are the share of right ones, and a solution that stops after eight easy lines has a high share. With points for the steps only, the solver ends up writing a single line. An exact check does not prevent it. The flaw is in the way of counting.</p></div>
+            <div><h4>What the reward model misses stays</h4><p>It finds 94 % of the solutions that stop too early, but only 49 % of the wrong calculations. So these are left over: after the training, 53 % of the solutions go wrong with a calculation. With the exact check it is 6 %.</p></div>
+          </div>
+          <p class="fine">Thin lines: three runs that differ only in the random seed. Thick lines: their average. The bars show what goes wrong first in the solutions of all three. The dots and the solution on the right belong to the first run. The two reasons are about the sums of 20 numbers.</p>
+        </section>
+
         <section class="part" id="search">
           <h2>How the search decides where to go on</h2>
           <p class="part__line">The search cannot try everything. In every round it picks one step to go on from, and there are two good reasons to pick a step: it has gone well from there so far, or it has hardly been tried. Each candidate gets a bar made of both. The longest bar wins.</p>
@@ -155,8 +201,8 @@
               <ol class="where__moves" id="whereMoves">
                 <li><b>Select</b> Follow the longest bars down to a step.</li>
                 <li><b>Expand and check</b> Write other next steps there.</li>
-                <li><b>Solve on</b> Go on from each of them to an answer.</li>
-                <li><b>Pass back</b> Tell every step on the way how it went.</li>
+                <li><b>Simulate</b> Write on from each of them until there is an answer.</li>
+                <li><b>Backpropagate</b> Give every step on the way the result: +1 or −1.</li>
               </ol>
             </div>
             <aside>
@@ -248,6 +294,6 @@
     </div>
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js" integrity="sha384-cMkvdD8LoxVzGF/RPUKAcvmm49FQ0oxwDF3BGKtDXcEc+T1b2N+teh/OJfpU0jr6" crossorigin="anonymous"></script>
     <script defer id="katex" src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js" integrity="sha384-hCXGrW6PitJEwbkoStFjeJxv+fSOOQKOPbJxSfM6G5sWZjAyWhXiTIIAmQqnlLlh" crossorigin="anonymous"></script>
-    <script type="module" src="demo/app.js?v=2"></script>
+    <script type="module" src="demo/app.js?v=3"></script>
   </body>
 </html>

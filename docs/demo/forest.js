@@ -137,7 +137,7 @@ export class Forest {
     if (this.search) this.arrange();
   }
 
-  /* gold light that runs along a path: down when a step is selected, up when a result is passed back */
+  /* gold light that runs along a path: down when a step is selected, up when a result is written back */
   pulse(ids, up = false, speed = 7) {
     this.pulses.push({ ids: up ? ids.slice().reverse() : ids.slice(), up, at: 0, speed });
   }

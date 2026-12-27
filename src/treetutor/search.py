@@ -1,7 +1,8 @@
 """Monte Carlo tree search over reasoning steps.
 
-One round: walk down the tree by UCT to a step that has not been expanded, sample its next steps and check them, solve
-the problem to the end from each of them, and send what came of it back up the tree.
+One round has the four moves of the textbook. Select: walk down the tree by UCT to a step that has not been expanded.
+Expand: sample its next steps and check them. Simulate: solve the problem to the end from each of them. Backpropagate:
+give every step on the way what came of it.
 
 Every new step is solved to the end, also one that was judged wrong: a verdict only becomes a label when the final answer
 confirms it (see dataset.py), and a mistake next to a right step from the same start is the most telling sample there is.
@@ -103,7 +104,7 @@ class Search:
         return fresh
 
     async def _roll_out(self, tree: Tree, start: Node) -> list[Node]:
-        """Solve on from ``start``, one step at a time, until there is an answer. The new steps stay in the tree."""
+        """Write on from ``start``, one step at a time, until there is an answer. The new steps stay in the tree."""
         path = [start]
         while last_boxed(path[-1].work) is None and path[-1].depth < self.settings.max_depth:
             proposals = await self._propose(tree.problem, [step.step for step in tree.path(path[-1])], 1)

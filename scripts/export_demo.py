@@ -3,6 +3,7 @@
     python scripts/small_experiment.py --out runs/small
     treetutor generate --config configs/generate.yaml --out runs/math --limit 100
     python scripts/export_demo.py --small runs/small --trees runs/math/trees/a.json runs/math/trees/b.json
+    python scripts/export_demo.py --solvers runs/sums12 runs/sums20  # what small_solver.py and small_grpo.py have left
 
 Nothing is picked or polished on the way: the page shows every test solution, and the trees as the search has left them.
 """
@@ -93,10 +94,95 @@ def real_tree(file: Path) -> dict:
     }
 
 
+MISTAKES = ("none", "stops", "number", "calculation")
+
+
+def goes_wrong(row: dict) -> str:
+    """The first mistake of a solution. Who writes no answer at all has stopped too early, too."""
+    from small_solver import is_correct, mistake, split
+
+    kind = mistake(row["problem"], split(row["solution"]))[1]
+    return "stops" if kind == "none" and not is_correct(row["solution"], row["answer"]) else kind
+
+
+def post_training(folder: Path, shown: int = 30) -> dict:
+    """One length of the sums: the reward model, and every solver that was trained with or without it.
+
+    All runs with their share of right answers at every test, and what goes wrong in how many of the solutions. Of the
+    first run with each reward also which of the test problems it solves, and its solutions to the first of them, with
+    the place of the first mistake.
+    """
+    from small_solver import first_mistake, is_correct, mistake, split
+
+    prm = json.loads((folder / "prm" / "report.json").read_text())
+    counts = json.loads((folder / "prm" / "data" / "tree_stats.json").read_text())
+    trees = [json.loads(file.read_text()) for file in sorted((folder / "prm" / "trees").glob("*.json"))]
+    outcomes = Counter(node["outcome"] for tree in trees for node in tree["nodes"])
+    keys = ("solutions", "with_a_mistake", "first_mistake_found", "right_ones_accepted")
+    data = {
+        "numbers": prm["numbers"],
+        "searched": {
+            "problems": len(trees),
+            "steps": sum(len(tree["nodes"]) - 1 for tree in trees),
+            "solutions": {"right": outcomes[1], "wrong": outcomes[-1]},
+            "labels": {"right": counts["(steps) labelled correct"], "wrong": counts["(steps) labelled incorrect"]},
+            "examples": {"right": counts["train: correct steps"], "wrong": counts["train: incorrect steps"]},
+        },
+        "prm": {when: {key: round(prm[when][key], 1) for key in keys} for when in ("before", "after")},
+        "runs": {}, "lines": {}, "mistakes": {}, "solved": {}, "solutions": {},
+    }  # fmt: skip
+    # does the reward model see every kind of mistake? [how many there are, how many of them it finds]
+    kinds = {kind: [0, 0] for kind in MISTAKES}
+    for row in read_lines(folder / "prm" / "after.jsonl"):
+        place, kind = mistake(row["problem"], row["steps"])
+        kinds[kind][0] += 1
+        kinds[kind][1] += row["prediction"] == place
+    data["prm"]["kinds"] = kinds
+    for kind in ("answer", "both", "exact", "steps", "far_both", "far_exact", "far_steps"):
+        folders = sorted(run.parent for run in folder.glob(f"{kind}_*/log.json"))  # written when a run is over
+        if not folders:
+            continue
+        tests = [json.loads((run / "report.json").read_text())["test"] for run in folders]
+        updates = [test["update"] for test in tests[0]]
+        assert data.setdefault("updates", updates) == updates, folders[0]
+        assert all([test["update"] for test in run] == updates for run in tests), kind
+        data["runs"][kind] = [[round(test["right_answer"], 1) for test in run] for run in tests]
+        data["lines"][kind] = [
+            round(sum(run[i]["steps_written"] for run in tests) / len(tests), 1) for i in range(len(updates))
+        ]
+        data["mistakes"][kind] = []
+        for update in updates:  # of all runs with this reward together, in per cent
+            rows = [row for run in folders for row in read_lines(run / f"solutions_{update:04d}.jsonl")]
+            seen = Counter(map(goes_wrong, rows))
+            data["mistakes"][kind].append([round(100 * seen[name] / len(rows), 1) for name in MISTAKES])
+        data["solved"][kind], data["solutions"][kind] = [], []
+        for update in updates:
+            rows = read_lines(folders[0] / f"solutions_{update:04d}.jsonl")
+            data["problems"] = [[row["problem"], row["answer"]] for row in rows[:shown]]
+            right = [int(is_correct(row["solution"], row["answer"])) for row in rows]
+            data["solved"][kind].append("".join(map(str, right)))
+            steps = [split(row["solution"]) for row in rows[:shown]]
+            data["solutions"][kind].append(
+                [[s, first_mistake(row["problem"], s), r] for row, s, r in zip(rows, steps, right)]
+            )
+    # the solutions of the first update, eight to a problem, with what the reward model has said and the truth
+    data["groups"] = []
+    for row in read_lines(folder / "both_0" / "first_update.jsonl"):
+        if not data["groups"] or data["groups"][-1]["problem"] != row["problem"]:
+            data["groups"].append({"problem": row["problem"], "solutions": []})
+        truth = first_mistake(row["problem"], row["steps"])
+        data["groups"][-1]["solutions"].append(
+            {key: row[key] for key in ("steps", "right", "mistake", "reward")} | {"truth": truth}
+        )
+    return data
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--small", type=Path, help="a folder of small_experiment.py")
     parser.add_argument("--trees", type=Path, nargs="+", help="tree files of the search")
+    parser.add_argument("--solvers", type=Path, nargs="+", metavar="FOLDER",
+                        help="one folder per length, with prm from small_solver.py and answer_0, both_0, ... from small_grpo.py")  # fmt: skip
     parser.add_argument("--examples", type=int, default=40, help="training examples to show")
     parser.add_argument("--out", type=Path, default=ROOT / "docs" / "demo" / "data")
     args = parser.parse_args()
@@ -106,6 +192,9 @@ def main() -> None:
         parts["training"] = training(args.small, args.examples)
     if args.trees:
         parts["trees"] = [real_tree(file) for file in args.trees]
+    if args.solvers:
+        runs = map(post_training, args.solvers)
+        parts["solver"] = {str(run["numbers"]): run for run in runs}
     args.out.mkdir(parents=True, exist_ok=True)
     for name, data in parts.items():
         file = args.out / f"{name}.json"

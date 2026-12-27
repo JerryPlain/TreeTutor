@@ -3,6 +3,7 @@ import { COLOURS } from "./forest.js";
 import { decision, dials } from "./inside.js";
 import { judge } from "./judge.js";
 import { $, load, make, minus, onStage, still } from "./page.js";
+import { solver } from "./solver.js";
 import { training } from "./training.js";
 import { trees } from "./trees.js";
 
@@ -81,11 +82,9 @@ for (const duel of document.querySelectorAll(".duel")) bars.observe(duel);
 
 decision();
 dials();
-const [judgements, learned, grown] = await Promise.all(["judgements", "training", "trees"].map(load));
+const [judgements, learned, grown, taught] = await Promise.all(["judgements", "training", "trees", "solver"].map(load));
 window.treetutor = { film: film({ judgements, training: learned }) };
-for (const when of document.querySelectorAll("[data-score]")) {
-  when.textContent = judgements.solutions.filter((s) => s[when.dataset.score].found === s.truth).length;
-}
 judge(judgements);
 training(learned);
 trees(grown);
+solver(taught);

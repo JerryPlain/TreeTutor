@@ -74,7 +74,7 @@ def read_verdict(answer: str) -> bool | None:
 
 
 @torch.inference_mode()
-def judge(model, tokenizer, rows: list[dict], batch: int = 32, max_new_tokens: int = 200) -> list[dict]:
+def judge(model, tokenizer, rows: list[dict], batch: int = 32, max_new_tokens: int = 200, **options) -> list[dict]:
     """Every solution, one step after the other, until the model calls one incorrect."""
     model.eval()
     results = [row | {"answers": [], "prediction": NO_ERROR, "open": True} for row in rows]
@@ -90,9 +90,8 @@ def judge(model, tokenizer, rows: list[dict], batch: int = 32, max_new_tokens: i
                 for r in part
             ]
             inputs = tokenizer(texts, return_tensors="pt", padding=True, padding_side="left").to(model.device)
-            output = model.generate(
-                **inputs, max_new_tokens=max_new_tokens, do_sample=False, pad_token_id=tokenizer.pad_token_id
-            )
+            output = model.generate(**inputs, max_new_tokens=max_new_tokens, do_sample=False,
+                                    pad_token_id=tokenizer.pad_token_id, **options)  # fmt: skip
             answers = tokenizer.batch_decode(output[:, inputs["input_ids"].shape[1] :], skip_special_tokens=True)
             for r, answer in zip(part, answers):
                 verdict = read_verdict(answer)
@@ -173,6 +172,8 @@ def main() -> None:
             model, report["loss"] = train(model, tokenizer, args.out / "data" / "tree_train.jsonl", args.epochs,
                                           args.batch, args.rate)  # fmt: skip
             report["epochs"], report["minutes"] = args.epochs, round((time.time() - began) / 60)
+            model.save_pretrained(args.out / "model")  # small_grpo.py goes on from here
+            tokenizer.save_pretrained(args.out / "model")
         began = time.time()
         judged = judge(model, tokenizer, rows)
         report["scores"][when] = score(labels, [r["prediction"] for r in judged])

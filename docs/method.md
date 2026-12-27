@@ -17,19 +17,21 @@ failure. The default is $c = 1.414$. Branches in which every solution is finishe
 **Expand and check.** Sample $K = 3$ next steps and give each a verdict $v \in \lbrace -1, 1 \rbrace$, or 0 if the judge did not answer. A step that is already
 there is not added twice.
 
-**Solve on.** From every new step, write one step after the other until there is an answer. All of these steps are checked as well, and they stay in the
-tree, so later rounds can branch off from them.
+**Simulate.** From every new step, write one step after the other until there is an answer. How many steps that takes is up to the model; there is only an
+upper limit of 12. All of these steps are checked as well, and they stay in the tree, so later rounds can branch off from them.
 
-**Pass back.** Let a new path have the verdicts $v_1, \dots, v_n$ and the outcome $F = 1$ for a right answer, $F = -1$ for a wrong one. Step $i$ receives
+**Backpropagate.** Whether a path was good shows only at its end, so the result is written back to the steps that led there. Let a new path have the verdicts $v_1, \dots, v_n$ and the outcome $F = 1$ for a right answer, $F = -1$ for a wrong one. Step $i$ receives
 
 ```math
 u_i = \frac{\frac{1}{n-i} \sum_{j > i} v_j + \beta F}{1 + \beta} \quad (i < n), \qquad u_n = F
 ```
 
-so a step is judged by what follows from it. $Q(s)$ is the mean of everything a node has received, beginning with its own verdict. The steps above the
+with $\beta = 1$: the average of the verdicts that follow and of the answer. $Q(s)$ is the mean of everything a node has received, beginning with its own verdict. The steps above the
 new path receive $\gamma^k \cdot (v_1 + u_1) / 2$ at a distance of $k$ steps, with $\gamma = 0.9$.
 
 The search ends after 8 rounds, or as soon as it has three solutions with a right answer and three with a wrong one.
+
+$Q$ says where to search next, and nothing else. It never decides whether a step is right. That is what the checks are for, and the labels come from them.
 
 ## Checks
 
@@ -53,6 +55,42 @@ The final answer is compared with the reference by [Math-Verify](https://github.
 
 A step that was judged correct although SymPy refuted one of its claims is left out on its own. A step that several solutions share gives one sample.
 At the end, correct and incorrect samples are balanced, and the validation part is split off by problem, so that no problem is on both sides.
+
+## Post-training the solver
+
+[`small_grpo.py`](../scripts/small_grpo.py) trains the solver $\pi_\theta$ with the [`GRPOTrainer`](https://huggingface.co/docs/trl/main/en/grpo_trainer) of TRL. It writes
+$G = 8$ solutions $o_1, \dots, o_G$ to a problem. The reward model goes through the $n_i$ steps of solution $i$ and calls the first $k_i$ of them right; without a mistake, $k_i = n_i$. The
+reward is
+
+```math
+r_i = [\text{answer right}] + \frac{k_i}{n_i}
+```
+
+and 0 if the reward model finds no mistake although the answer is wrong, because then it has missed one. A solution without a verdict is left out. The other rewards of the comparison are
+only the first term (`answer`), only the second (`steps`), and both with the exact check in place of the reward model (`exact`). With `--out-of longest`, the right steps are divided
+by $\max_j n_j$, the steps of the longest solution in the group.
+
+Each solution is compared with its group, and the update raises the probability of its tokens $t$ or lowers it:
+
+```math
+A_i = \frac{r_i - \bar r}{\mathrm{std}(r) + 10^{-4}}, \qquad
+L = -\frac{1}{T} \sum_{i,t} \min\!\big(\rho_{i,t} A_i,\; \mathrm{clip}(\rho_{i,t}, 1 - \varepsilon, 1 + \varepsilon)\, A_i\big), \qquad
+\rho_{i,t} = \frac{\pi_\theta(o_{i,t})}{\pi_{\text{old}}(o_{i,t})}
+```
+
+with $\varepsilon = 0.2$ and $T$ the number of all tokens in the batch. Every batch is used once, so $\rho = 1$ at the time of the update, and there is no penalty for the distance to the
+first model.
+
+| | |
+|---|---|
+| solver and reward model | Qwen2.5-0.5B-Instruct; the reward model with a merged LoRA, the solver with all its weights |
+| one update | 16 problems, 8 solutions to each, sampled at temperature 1 |
+| training | 100 updates, learning rate $2 \cdot 10^{-6}$ after 10 updates of warm-up |
+| test | greedy answers to 300 other problems, every 20 updates |
+| seeds | 0, 1, 2; each has its own 1,600 training problems, and all rewards see the same ones |
+
+In a sum, a program can say what is wrong. The first mistake is one of three kinds: a *wrong calculation* (`49 - 14 = 36`), a *wrong number* (one that is not in the
+problem, has the wrong sign or was used before), or the solution *stops too early* (it states an answer although there are numbers left, or never states one).
 
 ## Problems that must not be used
 
