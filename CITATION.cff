@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use TreeTutor, please cite it as below, together with GroundedPRM (arXiv:2510.14942), whose method it follows."
 type: software
-title: "TreeTutor: End-to-End LLM Post-Training with MCTS and Process Reward Models"
+title: "TreeTutor: Post-Training LLMs to Reason with MCTS and PRMs"
 authors:
   - family-names: Zhou
     given-names: Shijie

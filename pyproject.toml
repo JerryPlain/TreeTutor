@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "treetutor"
 version = "0.1.0"
-description = "End-to-end LLM post-training: tree search writes and labels the data, a process reward model learns from it, and GRPO trains the solver."
+description = "Post-training LLMs to reason: tree search (MCTS) writes and labels the data, a process reward model (PRM) learns from it, and GRPO trains the solver."
 readme = "README.md"
 license = "MIT"
 authors = [{name = "Shijie Zhou"}]
