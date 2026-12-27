@@ -1,3 +1,5 @@
+import sys
+
 import pytest
 
 from verdicttree.answers import last_boxed, same_answer
@@ -36,6 +38,18 @@ def _spin():
 
 def _double(number):
     return 2 * number
+
+
+def _hoard(gigabytes):
+    return len(bytearray(gigabytes * 2**30))
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="the memory limit needs Linux")
+async def test_sandbox_stops_what_takes_too_much_memory():
+    async with Sandbox(workers=1, memory_gb=1) as sandbox:
+        with pytest.raises(SandboxError, match="MemoryError"):
+            await sandbox.call(_hoard, 2)
+        assert await sandbox.call(_double, 21) == 42
 
 
 async def test_sandbox_kills_what_takes_too_long_and_recovers():

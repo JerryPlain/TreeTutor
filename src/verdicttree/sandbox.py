@@ -18,17 +18,24 @@ class SandboxError(Exception):
     """The call failed, ran out of time or took its process down."""
 
 
-def _serve(connection, memory_bytes: int) -> None:
-    signal.signal(signal.SIGINT, signal.SIG_IGN)
+def _limit_memory(allowance: int) -> None:
+    """Allow this much on top of what is in use now: a program that has loaded PyTorch hands its helpers a lot of it."""
     try:
         import resource
 
-        resource.setrlimit(resource.RLIMIT_AS, (memory_bytes, memory_bytes))
+        with open("/proc/self/statm") as file:
+            in_use = int(file.read().split()[0]) * resource.getpagesize()
+        resource.setrlimit(resource.RLIMIT_AS, (in_use + allowance, in_use + allowance))
     except (ImportError, ValueError, OSError):  # not available on every platform; the deadline still holds
         pass
+
+
+def _serve(connection, memory_bytes: int) -> None:
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
     import math_verify  # noqa: F401  (slow imports happen before the clock starts)
     import sympy  # noqa: F401
 
+    _limit_memory(memory_bytes)
     connection.send("ready")
     while True:
         try:
@@ -59,7 +66,7 @@ class _Worker:
             started = False
         if not started:
             self.stop()
-            raise SandboxError("a helper process did not start")
+            raise RuntimeError("a helper process did not start")  # no fault of the call, and nothing would be checked
 
     def stop(self) -> None:
         if self.process is not None:
