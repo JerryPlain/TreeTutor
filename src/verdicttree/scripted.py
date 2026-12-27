@@ -49,15 +49,21 @@ class ScriptedChat:
             step = user.split("Step to restate:")[1]
             return ["\n".join(f"{a} == {b}" for a, b in re.findall(r"(-?\d+ [-+] \d+) = (-?\d+)", step)) or "none"]
         if system == prompts.JUDGE:
-            wrong = "FALSE" in user.split("Calculator report:")[1] and self.rng.random() >= self.oversight_rate
-            return [
-                "The result of this calculation is wrong.\nVerdict: incorrect"
-                if wrong
-                else "The step holds.\nVerdict: correct"
-            ]
+            return [self._judge(user.split("Step to check:")[1])]
         if system == prompts.REWARD:
             return [prompts.reward_answer(is_right(user.split("Next step:")[1]), "Recalculated.")]
         raise ValueError("unknown prompt")
+
+    def _judge(self, step_and_report: str) -> str:
+        step, report = step_and_report.split("Calculator report:")
+        match = _SUM.search(step)
+        if not match:
+            return "This only states the number that is left.\nVerdict: correct"
+        sum_, claimed = f"{match[1]} {match[2]} {match[3]}", match[4]
+        if "FALSE" in report and self.rng.random() >= self.oversight_rate:
+            truth = report.rsplit("the left side is ", 1)[1].strip()
+            return f"{sum_} is {truth}, not {claimed}.\nVerdict: incorrect"
+        return f"{sum_} is {claimed}, as the step says.\nVerdict: correct"
 
     def _propose(self, user: str) -> str:
         problem, steps = user.split("Steps so far:")
