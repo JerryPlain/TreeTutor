@@ -1,0 +1,332 @@
+/* What only this page needs; the shared look is in showcase.css. */
+.stage > canvas {
+  opacity: 1;
+}
+
+/* ---- the film */
+.film .stage {
+  height: clamp(480px, 63vh, 720px);
+}
+.film .stage > canvas {
+  cursor: default;
+}
+.film__words {
+  position: absolute;
+  left: 4.6%;
+  right: 4.6%;
+  top: 5.4%;
+  pointer-events: none;
+}
+.film__words h2 {
+  font-size: clamp(22px, 3.2vw, 42px);
+}
+.film__words p {
+  margin: 0.45em 0 0;
+  font-size: clamp(15px, 1.75vw, 23px);
+  line-height: 1.35;
+  color: rgb(255 255 255 / 0.72);
+  white-space: pre-wrap;
+}
+.film__words ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 34px;
+  margin: 0.7em 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: move;
+  font-size: clamp(14px, 1.55vw, 20px);
+  color: var(--muted);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.film__words ol.is-on {
+  opacity: 1;
+}
+.film__words li {
+  counter-increment: move;
+  padding-bottom: 3px;
+  border-bottom: 2px solid transparent;
+}
+.film__words li::before {
+  content: counter(move) "\2002";
+}
+.film__words li.is-on {
+  color: var(--gold);
+  border-color: var(--gold);
+}
+.film__play {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  height: 34px;
+  font-size: 15px;
+  color: var(--muted);
+}
+.film__play:hover {
+  color: var(--ink);
+}
+
+/* ---- the lab */
+.lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 316px;
+  gap: 40px;
+  margin-top: 32px;
+}
+.lab__stage {
+  height: clamp(440px, 66vh, 640px);
+}
+.lab__counts {
+  position: absolute;
+  left: 26px;
+  top: 18px;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--ink);
+  pointer-events: none;
+}
+.right {
+  color: var(--ours);
+}
+.wrong {
+  color: var(--other);
+}
+.gold {
+  color: var(--gold);
+}
+.tip {
+  position: absolute;
+  z-index: 3;
+  width: max-content;
+  max-width: 270px;
+  padding: 11px 15px;
+  border-radius: 12px;
+  background: rgb(10 15 21 / 0.92);
+  box-shadow:
+    0 12px 34px rgb(0 0 0 / 0.4),
+    inset 0 0 0 1px var(--rule);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text);
+  pointer-events: none;
+}
+.tip b {
+  display: block;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.moves__problem {
+  margin: 0 0 20px;
+  font-size: 19px;
+  line-height: 1.35;
+}
+.moves__problem span {
+  display: block;
+  font-size: 15px;
+  color: var(--muted);
+}
+.moves__problem b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.moves ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: move;
+}
+.moves li {
+  counter-increment: move;
+  min-height: 104px;
+  padding: 11px 0 12px;
+  border-top: 1px solid var(--rule);
+  transition: opacity 0.25s;
+  opacity: 0.55;
+}
+.moves li.is-on {
+  opacity: 1;
+}
+.moves li > b {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.moves li > b::before {
+  content: counter(move) "\2002";
+  font-weight: 400;
+}
+.moves li.is-on > b {
+  color: var(--gold);
+}
+.moves li p {
+  margin: 3px 0 0;
+  font-size: 15.5px;
+  line-height: 1.42;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 22px;
+  margin-top: 22px;
+}
+.keys__run {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.keys__kept {
+  margin-left: auto;
+}
+.keys__kept[aria-pressed="true"] {
+  background: var(--ink);
+  color: #10161f;
+}
+.sliders {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px 40px;
+  margin-top: 30px;
+}
+.sliders label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  font-size: 16px;
+  color: var(--ink);
+}
+.sliders output {
+  font-variant-numeric: tabular-nums lining-nums;
+  color: var(--sky);
+}
+.sliders input {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 22px;
+  margin: 6px 0 2px;
+  accent-color: var(--sky);
+  cursor: pointer;
+}
+.sliders em {
+  grid-column: 1 / -1;
+  font-size: 14.5px;
+  font-style: normal;
+  line-height: 1.35;
+  color: var(--muted);
+}
+
+/* ---- the comparison, and the four cases */
+.pair .stage {
+  height: auto;
+  min-height: 0;
+  aspect-ratio: 8 / 6;
+}
+.pair .stage > canvas {
+  cursor: default;
+}
+.pair figcaption b.ours,
+.pair figcaption b.other,
+.cases b.ours {
+  color: var(--c);
+}
+.duels#toy {
+  margin-top: 56px;
+}
+.duel h3 {
+  min-height: 2.7em;
+}
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-decoration: underline;
+  text-decoration-color: var(--faint);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.link:hover {
+  color: var(--ink);
+}
+.cases {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 40px;
+  margin-top: 38px;
+}
+.cases h3 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.cases svg {
+  display: block;
+  width: 100%;
+  margin: 18px 0 14px;
+}
+.cases p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.45;
+}
+.cases p b {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+@media (max-width: 1080px) {
+  .lab {
+    grid-template-columns: 1fr;
+    gap: 26px;
+  }
+  .moves ol {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 32px;
+  }
+  .sliders,
+  .cases {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .film .stage {
+    height: 480px;
+  }
+  .film__words ol {
+    gap: 2px 18px;
+  }
+  .lab__stage {
+    height: 440px;
+  }
+  .lab__counts {
+    left: 18px;
+    top: 14px;
+    font-size: 15px;
+    gap: 0 14px;
+  }
+  .keys__kept {
+    margin-left: 0;
+  }
+  .duel h3 {
+    min-height: 0;
+  }
+  .moves li {
+    min-height: 118px;
+  }
+}
+@media (max-width: 520px) {
+  .sliders,
+  .cases {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use VerdictTree, please cite it as below, together with GroundedPRM (arXiv:2510.14942), whose method it follows."
+type: software
+title: "VerdictTree: MCTS-Guided Data Generation for Process Reward Models"
+authors:
+  - family-names: Zhou
+    given-names: Shijie
+repository-code: "https://github.com/JerryPlain/VerdictTree"
+url: "https://jerryplain.github.io/VerdictTree/"
+license: MIT
+version: 0.1.0
+abstract: "VerdictTree makes training data for process reward models without human labels. Monte Carlo tree search writes many solutions to a problem, SymPy and a judge model check every step, and a label is kept only where the steps and the final answer agree."
+keywords:
+  - "process reward model"
+  - "monte carlo tree search"
+  - "mathematical reasoning"
+  - "synthetic data"
+  - "large language models"

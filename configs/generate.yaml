@@ -1,0 +1,28 @@
+# Any OpenAI-compatible server works; scripts/serve_model.sh starts vLLM.
+policy:                       # writes the steps, and restates their calculations as claims for SymPy
+  base_url: http://localhost:8007/v1
+  model: Qwen/Qwen2.5-7B-Instruct
+  max_concurrency: 128
+
+judge:                        # reads SymPy's report and decides whether a step is right
+  base_url: http://localhost:8003/v1
+  model: deepseek-ai/DeepSeek-R1-Distill-Qwen-32B
+  max_concurrency: 128
+  max_tokens: 4096            # includes the thoughts of a reasoning model
+
+search:
+  rounds: 8                   # searches per problem, at most
+  children: 3                 # next steps sampled per expansion
+  max_depth: 12               # steps per solution, at most
+  exploration: 1.414          # c in UCT
+  outcome_weight: 1.0         # weight of the final answer next to the steps
+  decay: 0.9                  # share of a result that each step further up receives
+  want_right: 3               # stop with this many right solutions ...
+  want_wrong: 3               # ... and this many wrong ones
+  temperature: 1.0
+
+sandbox:                      # helper processes for SymPy
+  workers: 8
+  timeout: 10
+
+problems_in_flight: 32

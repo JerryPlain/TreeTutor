@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>VerdictTree: MCTS-Guided Data Generation for Process Reward Models</title>
+    <meta name="description" content="Monte Carlo tree search writes many solutions to a problem, a calculator and a language model check every step, and what they agree on becomes training data for a model that judges reasoning. Watch the search, then run it yourself." />
+    <meta property="og:title" content="VerdictTree: MCTS-Guided Data Generation for Process Reward Models" />
+    <meta property="og:description" content="Monte Carlo tree search writes many solutions to a problem, checks every step, and turns what it finds into training data for a model that judges reasoning." />
+    <meta property="og:image" content="https://jerryplain.github.io/VerdictTree/assets/film.png" />
+    <meta name="theme-color" content="#0e141c" />
+    <link rel="icon" href="https://jerryplain.github.io/assets/img/sz-mark.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap" />
+    <link rel="stylesheet" href="demo/showcase.css?v=1" />
+    <link rel="stylesheet" href="demo/demo.css?v=1" />
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="bar">
+        <a class="bar__me" href="https://jerryplain.github.io/"><img src="https://jerryplain.github.io/assets/img/sz-mark.svg" alt="" />Shijie Zhou</a>
+        <nav class="bar__links">
+          <a href="https://github.com/JerryPlain/VerdictTree">Code</a>
+          <a href="https://github.com/JerryPlain/VerdictTree/blob/main/docs/method.md">Method</a>
+          <a href="#blog">Blog</a>
+        </nav>
+      </header>
+
+      <main>
+        <div class="hero">
+          <div>
+            <h1>VerdictTree</h1>
+            <p class="hero__line">MCTS-Guided Data Generation for Process Reward Models</p>
+          </div>
+          <dl class="story">
+            <div>
+              <dt>Why</dt>
+              <dd>One slip spoils a whole solution, and <b>the final answer does not say where it happened</b>. Asking people to mark every step is slow and expensive.</dd>
+            </div>
+            <div>
+              <dt>Goal</dt>
+              <dd>Label single steps <b>without any human labels</b>, and use them to train a model that judges reasoning step by step.</dd>
+            </div>
+            <div>
+              <dt>Outcome</dt>
+              <dd>An open pipeline from problems to a trained judge. In the paper it follows, such labels <b>match human ones</b>: F1 39.7 against 39.0.</dd>
+            </div>
+          </dl>
+        </div>
+
+        <section class="film" aria-label="Film: why to search, how the search works, and what is kept">
+          <div class="stage" id="filmStage">
+            <canvas id="film" aria-hidden="true"></canvas>
+            <div class="film__words" aria-live="off">
+              <h2 id="filmTitle"></h2>
+              <p id="filmLine"></p>
+              <ol id="filmPhases"><li>Select</li><li>Expand and check</li><li>Solve on</li><li>Pass back</li></ol>
+            </div>
+            <button type="button" class="btn film__play" id="filmPlay" aria-pressed="true">Pause</button>
+          </div>
+        </section>
+
+        <section class="part" id="lab">
+          <h2>Grow a tree yourself</h2>
+          <p class="part__line">This is the search of the repository, running in your browser. A toy solver takes the place of the language model: it adds up a row of numbers, two at a time and in any order, and now and then it slips.</p>
+          <div class="lab">
+            <div class="stage lab__stage" id="labStage">
+              <canvas id="labTree" tabindex="0" role="img" aria-label="The search tree. Blue steps are judged right, red steps wrong."></canvas>
+              <p class="lab__counts" id="labCounts"></p>
+              <p class="hint" id="labHint"><span class="by-mouse">Point at a step to see its numbers</span><span class="by-touch">Tap a step to see its numbers</span></p>
+              <div class="tip" id="labTip" hidden></div>
+            </div>
+            <aside class="moves">
+              <p class="moves__problem"><span>Compute</span><b id="labProblem"></b></p>
+              <ol id="labPhases">
+                <li><b>Select</b><p></p></li>
+                <li><b>Expand and check</b><p></p></li>
+                <li><b>Solve on</b><p></p></li>
+                <li><b>Pass back</b><p></p></li>
+              </ol>
+            </aside>
+          </div>
+          <div class="keys">
+            <div class="keys__run">
+              <button type="button" class="btn btn--round" id="labPlay" aria-label="Play or pause"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h3v12H4zM9 2h3v12H9z" /></svg></button>
+              <button type="button" class="btn" id="labStep">Next move</button>
+              <button type="button" class="btn" id="labNew">New problem</button>
+            </div>
+            <div class="seg" id="labSpeed" role="group" aria-label="Speed"><button type="button" data-v="1.9">Slow</button><button type="button" data-v="0.8" class="is-on">Normal</button><button type="button" data-v="0.12">Fast</button></div>
+            <div class="seg" id="labShape" role="group" aria-label="View"><button type="button" data-v="flat" class="is-on">Steps</button><button type="button" data-v="round">Crown</button></div>
+            <button type="button" class="btn keys__kept" id="labKept" aria-pressed="false">Show the training data</button>
+          </div>
+          <div class="sliders">
+            <label><span>Curiosity <i>c</i></span><output></output><input type="range" id="sCuriosity" min="0" max="3" step="0.1" value="1.4" /><em>0 repeats what worked, 3 tries everything</em></label>
+            <label><span>Next steps per move <i>K</i></span><output></output><input type="range" id="sChildren" min="1" max="5" step="1" value="3" /><em>how many ways to go on are written</em></label>
+            <label><span>The solver slips</span><output></output><input type="range" id="sSlips" min="0" max="0.5" step="0.05" value="0.2" /><em>how often a step is wrong</em></label>
+            <label><span>The judge overlooks</span><output></output><input type="range" id="sOverlooks" min="0" max="0.5" step="0.05" value="0.1" /><em>how often a wrong step passes</em></label>
+          </div>
+        </section>
+
+        <section class="part" id="why">
+          <h2>Why search, and not simply write more solutions?</h2>
+          <p class="part__line">Both sides wrote the same number of steps. Independent solutions start from zero every time. The search goes back to a promising step, and so it reuses what it already knows to be right. Bright steps end up as training data.</p>
+          <div class="pair" id="pair">
+            <figure><div class="stage"><canvas id="pairTree" role="img" aria-label="Tree search"></canvas></div><figcaption><b class="ours">Tree search</b> <span id="pairTreeText"></span></figcaption></figure>
+            <figure><div class="stage"><canvas id="pairFlat" role="img" aria-label="Independent solutions"></canvas></div><figcaption><b class="other">Independent solutions</b> <span id="pairFlatText"></span></figcaption></figure>
+          </div>
+          <div class="duels" id="toy">
+            <div class="duel"><h3>Steps with a label <span>per 100 written</span></h3><p class="ours"><b></b><em>tree search</em><i></i></p><p class="other"><b></b><em>independent solutions</em><i></i></p></div>
+            <div class="duel"><h3>Different mistakes found <span>per 100 written</span></h3><p class="ours"><b></b><em>tree search</em><i></i></p><p class="other"><b></b><em>independent solutions</em><i></i></p></div>
+            <div class="duel"><h3>Mistakes next to a right step from the same start <span>per 100 written</span></h3><p class="ours"><b></b><em>tree search</em><i></i></p><p class="other"><b></b><em>independent solutions</em><i></i></p></div>
+          </div>
+          <p class="fine">Measured a moment ago in your browser, with the toy solver, on 200 problems of nine numbers and about 200 steps each. It shows how the search spends its steps. It says nothing about how much a language model gains. <button type="button" class="link" id="pairNew">Draw another pair</button></p>
+        </section>
+
+        <section class="part" id="labels">
+          <h2>A verdict counts only when the answer confirms it</h2>
+          <p class="part__line">A chain of right steps must end in the right answer, and a wrong answer needs a wrong step somewhere. Where the two do not fit, some verdict is wrong and nobody knows which one, so nothing is used.</p>
+          <div class="cases">
+            <article><h3>Right answer, every step right</h3><svg data-case="1111" data-answer="1" data-kept="4"></svg><p><b class="ours">Every step is used</b> as an example of a right one.</p></article>
+            <article><h3>Wrong answer, a mistake found</h3><svg data-case="1101" data-answer="0" data-kept="3"></svg><p><b class="ours">Used up to the first mistake.</b> What follows builds on it.</p></article>
+            <article><h3>Right answer, a step judged wrong</h3><svg data-case="1011" data-answer="1" data-kept="0"></svg><p><b>Not used.</b> The judge may have been too strict.</p></article>
+            <article><h3>Wrong answer, nothing found</h3><svg data-case="1111" data-answer="0" data-kept="0"></svg><p><b>Not used.</b> A mistake was overlooked.</p></article>
+          </div>
+        </section>
+
+        <section class="part" id="reported">
+          <h2>What such labels are worth</h2>
+          <p class="part__line">These numbers are from the GroundedPRM paper, whose method VerdictTree follows. They give the average F1 over the four parts of ProcessBench, a test of finding the first wrong step.</p>
+          <div class="duels">
+            <div class="duel"><h3>40,000 examples <span>searched, or labelled by people</span></h3><p class="ours" style="--v: 79.4"><b>39.7</b><em>tree search and checks</em><i></i></p><p class="other" style="--v: 78"><b>39.0</b><em>people (PRM800K)</em><i></i></p></div>
+            <div class="duel"><h3>10,000 examples <span>searched, or labelled by people</span></h3><p class="ours" style="--v: 70"><b>35.0</b><em>tree search and checks</em><i></i></p><p class="other" style="--v: 51.8"><b>25.9</b><em>people (PRM800K)</em><i></i></p></div>
+            <div class="duel"><h3>What the labels rest on <span>40,000 examples</span></h3><p class="ours" style="--v: 79.4"><b>39.7</b><em>steps and answer together</em><i></i></p><p class="other" style="--v: 70"><b>35.0</b><em>step checks alone</em><i></i></p></div>
+          </div>
+          <p class="fine">Source: Zhang et al., <a href="https://arxiv.org/abs/2510.14942">GroundedPRM</a>, tables 2 and 3. VerdictTree is a new implementation with a different calculator and a stricter label rule, and it has not been trained at this scale, so these are not its own results.</p>
+        </section>
+
+        <section class="part blog" id="blog">
+          <div>
+            <h2>Behind the project</h2>
+            <p class="part__line">Curious about the implementation details, the dead ends, and my thoughts on where this goes next? I am writing them up on my blog.</p>
+          </div>
+          <a class="blog__go" href="https://jerryplain.github.io/blog/">
+            <span>Visit my blog<svg viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" /></svg></span>
+            <em>Post coming soon</em>
+          </a>
+        </section>
+
+        <section class="part">
+          <h2>More projects</h2>
+          <div class="more">
+          <a href="https://jerryplain.github.io/DeepUS-Nav/">
+            <span class="more__pic"><img src="https://jerryplain.github.io/assets/img/projects/deepus-nav.jpg" alt="" loading="lazy" width="960" height="600" /></span>
+            <b>DeepUS-Nav</b>
+            <span>Autonomous robotic ultrasound navigation</span>
+          </a>
+          <a href="https://jerryplain.github.io/AiNexGym/">
+            <span class="more__pic"><img src="https://jerryplain.github.io/assets/img/projects/ainexgym.jpg" alt="" loading="lazy" width="960" height="600" /></span>
+            <b>AiNexGym</b>
+            <span>Reinforcement learning for a humanoid</span>
+          </a>
+          <a href="https://jerryplain.github.io/SoftTwinBench/">
+            <span class="more__pic"><img src="https://jerryplain.github.io/assets/img/projects/softtwinbench.jpg" alt="" loading="lazy" width="960" height="600" /></span>
+            <b>SoftTwinBench</b>
+            <span>Control with models learned from images</span>
+          </a>
+          </div>
+        </section>
+      </main>
+
+      <footer class="foot">
+        <span>Shijie Zhou, 2026</span>
+        <a href="https://jerryplain.github.io/projects/">All projects</a>
+      </footer>
+    </div>
+    <script type="module" src="demo/app.js?v=1"></script>
+  </body>
+</html>

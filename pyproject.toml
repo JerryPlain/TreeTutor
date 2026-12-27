@@ -1,0 +1,49 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "verdicttree"
+version = "0.1.0"
+description = "MCTS-guided data generation for process reward models: search trees that check their own steps."
+readme = "README.md"
+license = "MIT"
+authors = [{name = "Shijie Zhou"}]
+requires-python = ">=3.10"
+keywords = ["process reward model", "monte carlo tree search", "mathematical reasoning", "synthetic data", "LLM"]
+dependencies = [
+    "httpx>=0.27",
+    "sympy>=1.12",
+    "math-verify[antlr4_13_2]>=0.7",
+    "pyyaml>=6.0",
+    "datasets>=2.19",
+]
+
+[project.optional-dependencies]
+figures = ["matplotlib>=3.8", "pillow>=10", "playwright>=1.45"]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "ruff>=0.5"]
+
+[project.scripts]
+verdicttree = "verdicttree.cli:main"
+
+[project.urls]
+Homepage = "https://jerryplain.github.io/VerdictTree/"
+Repository = "https://github.com/JerryPlain/VerdictTree"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+src = ["src", "scripts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["B905", "E501"]  # the formatter keeps the code short; prompts are long on purpose

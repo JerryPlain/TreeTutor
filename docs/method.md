@@ -1,0 +1,75 @@
+# The method in detail
+
+## Search
+
+A node of the tree is one reasoning step, and the path from the root to it is a partial solution. A node $s$ keeps a number of visits $N(s)$ and a value
+$Q(s)$ between -1 and 1. One round of [`search.py`](../src/verdicttree/search.py) has four moves.
+
+**Select.** Start at the root. While the current node has been expanded, go to the child with the highest score:
+
+```math
+\mathrm{score}(a) = Q(a) + c \sqrt{\frac{\ln (N(s) + 1)}{N(a) + 1}}
+```
+
+The first part prefers steps that went well. The second part grows for steps that were seldom tried, so that nothing is given up after a single
+failure. The default is $c = 1.414$. Branches in which every solution is finished are skipped.
+
+**Expand and check.** Sample $K = 3$ next steps and give each a verdict $v \in \{-1, 1\}$, or 0 if the judge did not answer. A step that is already
+there is not added twice.
+
+**Solve on.** From every new step, write one step after the other until there is an answer. All of these steps are checked as well, and they stay in the
+tree, so later rounds can branch off from them.
+
+**Pass back.** Let a new path have the verdicts $v_1, \dots, v_n$ and the outcome $F = 1$ for a right answer, $F = -1$ for a wrong one. Step $i$ receives
+
+```math
+u_i = \frac{\frac{1}{n-i} \sum_{j > i} v_j + \beta F}{1 + \beta} \quad (i < n), \qquad u_n = F
+```
+
+so a step is judged by what follows from it. $Q(s)$ is the mean of everything a node has received, beginning with its own verdict. The steps above the
+new path receive $\gamma^k \cdot (v_1 + u_1) / 2$ at a distance of $k$ steps, with $\gamma = 0.9$.
+
+The search ends after 8 rounds, or as soon as it has three solutions with a right answer and three with a wrong one.
+
+## Checks
+
+1. The policy model restates the calculations of a step as at most four claims in SymPy syntax. It is told to copy the numbers as they are, also when
+   they look wrong.
+2. [`claims.py`](../src/verdicttree/claims.py) parses each claim and lets only a fixed list of functions and operators through; the text is never
+   passed to Python's `eval`. [`sandbox.py`](../src/verdicttree/sandbox.py) tests it in a helper process that is stopped after a time limit.
+3. The judge model reads the problem, the earlier steps, the step and SymPy's report, and answers with a reason and a verdict.
+
+The final answer is compared with the reference by [Math-Verify](https://github.com/huggingface/Math-Verify).
+
+## Labels
+
+| final answer | verdicts of the steps | what is used |
+|---|---|---|
+| right | all correct | every step, as correct |
+| wrong | at least one incorrect | the steps up to the first mistake; that one as incorrect |
+| wrong | all correct | nothing: a mistake was overlooked |
+| right | at least one incorrect | nothing: probably a false alarm |
+| any | a step before the cut has no verdict | nothing |
+
+A step that was judged correct although SymPy refuted one of its claims is left out on its own. A step that several solutions share gives one sample.
+At the end, correct and incorrect samples are balanced, and the validation part is split off by problem, so that no problem is on both sides.
+
+## Problems that must not be used
+
+[`problems.py`](../src/verdicttree/problems.py) compares normalised problem texts. Everything that appears in the MATH test set or in ProcessBench is kept
+out of the training data. This matters most for the human-labelled baseline: PRM800K contains problems of the MATH test set, and 27,788 of its 97,782
+solutions are left out for this reason.
+
+## What differs from GroundedPRM
+
+| | GroundedPRM, as described in the paper | VerdictTree | why |
+|---|---|---|---|
+| calculator | Wolfram Alpha | SymPy | free, offline, the same answer every time |
+| solved to the end | one trajectory from the new node | one from every new step | a verdict becomes a label only with an answer to confirm it; otherwise a wrong step next to a right one is lost |
+| steps written on the way | verified, used for the reward | also stay in the tree | they are already paid for |
+| verdict of the last step | not part of the reward | checked like the others | it can be wrong as well |
+| label of a step | sign of the combined reward | the step's own verdict, if verdicts and answer agree | a right step is not blamed for a later mistake |
+| training sample | the whole trace, with labels and explanations | one step, with a reason and a verdict | the reward model can judge a step as soon as it is written |
+
+One idea did not survive testing. After three right solutions, an early version turned the score around and looked for mistakes. In the toy comparison
+that cost between a fifth and almost half of the labels, and of the mistakes too: it kept digging below a mistake, where nothing can be used.
