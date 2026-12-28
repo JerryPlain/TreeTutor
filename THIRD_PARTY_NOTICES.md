@@ -2,12 +2,6 @@
 
 TreeTutor's own code is under the [MIT License](LICENSE). This file lists what comes from others.
 
-## Contained in this repository
-
-| What | Where | From | License |
-|---|---|---|---|
-| Source Serif 4 | `scripts/figures/fonts` | [Adobe](https://github.com/adobe-fonts/source-serif) | SIL Open Font License 1.1 (`scripts/figures/fonts/OFL.txt`) |
-
 ## Downloaded when it is used, not contained here
 
 | What | License |
