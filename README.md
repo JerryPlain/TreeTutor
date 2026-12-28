@@ -113,7 +113,7 @@ python scripts/small_grpo.py --prm http://localhost:8001/v1 --numbers 12 \
 | `--out-of problem` | … for progress: the additions before the first mistake, out of those that the problem needs |
 | `--calculate` | a calculator helps the reward model: a step that is calculated wrong is wrong |
 
-The times are for one NVIDIA A40. `--generation-config vllm` matters: without it, the server quietly uses the model's own settings, and one of them is a penalty for repeated
+The times are for one NVIDIA A40. This part needs Python 3.11 or newer; it was run with Python 3.12, vLLM 0.36 and TRL 1.20. `--generation-config vllm` matters: without it, the server quietly uses the model's own settings, and one of them is a penalty for repeated
 words, which spoils sums. The [demo page](https://jerryplain.github.io/TreeTutor/#solver) shows real solutions, their rewards, and what the solver learns from them.
 
 <details>
