@@ -12,10 +12,13 @@
 [![Tests](https://github.com/JerryPlain/TreeTutor/actions/workflows/ci.yml/badge.svg)](https://github.com/JerryPlain/TreeTutor/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-<a href="https://jerryplain.github.io/TreeTutor/"><img src="docs/assets/film.webp" width="100%" alt="The sum 3 − 18 − 9 + 20 − 16 + 17 branches into three ways to solve it, and only one of them ends with the right answer. A forest of such trees grows, and their right and wrong steps fill a pen. The pen marks a new solution on a board: four ticks, and a circle around the first mistake. Then 300 answers of the solver turn from mostly wrong to mostly right while it is trained."/></a>
+<a href="https://jerryplain.github.io/TreeTutor/"><picture>
+<source media="(prefers-color-scheme: dark)" srcset="docs/assets/film-night.webp">
+<img src="docs/assets/film.webp" width="100%" alt="Monte Carlo tree search on the sum 29 + 6 − 11 − 17 − 25 + 7, move by move: selection, expansion, simulation, backpropagation. The tree grows to 72 solutions. The first step −11 − 17 = −29 has never led to the right answer in 13 solutions, the step −11 − 17 = −28 in 9 of 27. The steps turn blue where they are right and red where they are mistakes. Then the process reward model ticks four steps of a new solution and marks the mistake in the fifth, and while GRPO trains the solver, the share of solved problems rises from 36 % to 91 %.">
+</picture></a>
 
-<sub>Tree search, the reward model that learns from its steps and marks a new solution, and the solver on 300 new problems during its training: from 36 % to 91 % right.
-All of it is from the <a href="#what-comes-out">small run</a>.</sub>
+<sub>One search of the toy (<code>treetutor demo</code>); each circle counts how many of the solutions through this step were right. Then the reward model marks a new solution,
+and GRPO trains the solver: from 36 % to 91 % right on 300 new problems. The marks and the curve are from the <a href="#what-comes-out">small run</a>.</sub>
 
 **[Interactive demo](https://jerryplain.github.io/TreeTutor/)** · **[Explained video](https://jerryplain.github.io/TreeTutor/#video)** · **[Method in detail](docs/method.md)**
 
