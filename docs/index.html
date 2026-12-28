@@ -48,7 +48,7 @@
           <div>
             <h1>TreeTutor</h1>
             <p class="hero__line">Tree-Guided Process Reward Modeling and Post-Training for Step-Level Reasoning</p>
-            <a class="watch" href="#video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i>Watch it explained <span>2:58</span></a>
+            <a class="watch" href="#video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i>Watch it explained <span>3:00</span></a>
           </div>
           <dl class="story">
             <div>
@@ -123,14 +123,14 @@
           <h2>The project, explained</h2>
           <p class="part__line">What the problem is, how it is solved, and what comes out of it. With a voice, and with captions.</p>
           <div class="told">
-            <video controls playsinline preload="none" width="1920" height="1080" poster="assets/explained.jpg?v=f565c153" src="assets/explained.mp4?v=f565c153"></video>
+            <video controls playsinline preload="none" width="1920" height="1080" poster="assets/explained.jpg?v=d9a49c21" src="assets/explained.mp4?v=d9a49c21"></video>
             <button type="button" aria-label="Play the video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i></button>
           </div>
         </section>
 
         <section class="part" id="data">
           <h2>1. The tree search writes the training data</h2>
-          <p class="part__line">One model solves the same problem in many ways, as a tree. A calculator and a second model check every step. These are real trees, written by Qwen2.5-7B and judged by Qwen2.5-14B. Click a step to see its checks.</p>
+          <p class="part__line">A wrong answer does not say which step was the mistake, and marking every step by hand takes many people. So a model solves the same problem in many ways, as a tree: a step is good when right answers follow from it. A calculator and a second model check every step as well. These are real trees, written by Qwen2.5-7B and judged by Qwen2.5-14B. Click a step to see its checks.</p>
           <div class="keys keys--top">
             <div class="seg" id="treePick" role="group" aria-label="Problem"></div>
             <button type="button" class="btn" id="treeAgain">Grow it again</button>
@@ -155,7 +155,7 @@
 
         <section class="part" id="training">
           <h2>2. The reward model learns to find the mistake</h2>
-          <p class="part__line">This is the run behind the numbers above. The problems are sums of 12 numbers, and the solver and the reward model are both Qwen2.5-0.5B. The fine-tuning takes a few minutes on one GPU.</p>
+          <p class="part__line">The checks above need the right answer, and in a new problem, nobody knows it. So a small model learns from the examples to mark steps by itself. This is the run behind the numbers above: the problems are sums of 12 numbers, and the solver and the reward model are both Qwen2.5-0.5B. The fine-tuning takes a few minutes on one GPU.</p>
           <ol class="flow">
             <li><b id="tProblems"></b><span>problems</span></li>
             <li><b id="tSteps"></b><span>steps written and checked in the trees</span></li>
@@ -189,7 +189,7 @@
 
         <section class="part" id="solver">
           <h2>3. The solver learns from the reward model</h2>
-          <p class="part__line">The solver writes eight solutions to one problem, and each gets a reward. What is better than the average of the eight will be written more often, what is worse less often. That is GRPO, a kind of reinforcement learning. These are the real solutions of the first update.</p>
+          <p class="part__line">The solver writes eight solutions to one problem, and each gets a reward. Is a reward good or bad? Other methods, like PPO, train a second network to tell. GRPO simply compares with the average of the eight: what is better will be written more often, what is worse less often. These are the real solutions of the first update.</p>
           <div class="keys keys--top">
             <div class="seg" id="lengthPick" role="group" aria-label="How many numbers a problem adds up"></div>
             <div class="seg" id="rewardPick" role="group" aria-label="What the reward looks at"></div>
