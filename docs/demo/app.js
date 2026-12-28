@@ -1,55 +1,11 @@
-import { CHAPTERS, Film } from "./film.js";
-import { COLOURS } from "./forest.js";
 import { decision, dials } from "./inside.js";
 import { judge } from "./judge.js";
-import { $, load, make, minus, onStage, still } from "./page.js";
+import { load } from "./page.js";
 import { solver } from "./solver.js";
 import { training } from "./training.js";
 import { trees } from "./trees.js";
 
 document.documentElement.classList.add("js");
-
-/* ---- the film */
-function film(data) {
-  const show = new Film($("film"), data, ({ title, line, chapter }) => {
-    $("filmTitle").textContent = title;
-    $("filmLine").replaceChildren(...line.map(([text, colour]) => {
-      const part = make("span", "", minus(text));
-      if (colour !== COLOURS.grey) part.style.color = `rgb(${colour.join(" ")})`;
-      return part;
-    }));
-    [...$("filmChapters").children].forEach((li, i) => li.firstChild.setAttribute("aria-current", i === chapter));
-  });
-  let playing = !still;
-  const button = () => {
-    $("filmPlay").textContent = playing ? "Pause" : "Play";
-    $("filmPlay").setAttribute("aria-pressed", playing);
-  };
-  $("filmPlay").onclick = () => {
-    playing = !playing;
-    button();
-  };
-  $("filmChapters").replaceChildren(...CHAPTERS.map((name, i) => {
-    const go = make("button", "", name);
-    go.type = "button";
-    go.onclick = () => {
-      show.jump(i);
-      playing = true;
-      button();
-    };
-    return make("li", "", go);
-  }));
-  button();
-  onStage($("film"), (w, h, ratio) => show.resize(w, h, ratio), (dt) => {
-    if (playing) show.advance(dt);
-    show.draw();
-  });
-  if (still) {
-    show.jump(CHAPTERS.length - 1);
-    for (let i = 0; i < 60 * 8; i++) show.advance(1 / 60);
-  }
-  return show;
-}
 
 /* ---- the four cases of the label rule */
 for (const svg of document.querySelectorAll(".cases svg")) {
@@ -83,7 +39,6 @@ for (const duel of document.querySelectorAll(".duel")) bars.observe(duel);
 decision();
 dials();
 const [judgements, learned, grown, taught] = await Promise.all(["judgements", "training", "trees", "solver"].map(load));
-window.treetutor = { film: film({ judgements, training: learned }) };
 judge(judgements);
 training(learned);
 trees(grown);

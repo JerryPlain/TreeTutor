@@ -143,6 +143,19 @@ def first_mistake(problem: str, steps: list[str]) -> int:
     return mistake(problem, steps)[0]
 
 
+def calculates(step: str) -> bool:
+    """Is every equation in the step true? SymPy tests this in the full pipeline. It says nothing about the problem."""
+    step = plain(COUNTER.sub("", step))
+    chains = SUM.findall(step) or re.findall(r"-? ?\d+ = -? ?\d+", step)
+    return all(len({sum(numbers(side)) for side in chain.split("=")}) == 1 for chain in chains)
+
+
+def additions(steps: list[str]) -> int:
+    """How many additions the steps do: 3 + 7 = 10 is one, 3 + 7 - 2 = 8 are two, and 74 = 74 is none."""
+    chains = [chain for step in steps for chain in SUM.findall(plain(COUNTER.sub("", step)))]
+    return sum(len(numbers(chain.split("=")[0])) - 1 for chain in chains)
+
+
 def is_correct(text: str, answer: str) -> bool:
     found = last_boxed(text)
     return found is not None and normalize(found) == answer

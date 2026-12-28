@@ -76,77 +76,6 @@
   stroke-linejoin: round;
 }
 
-/* ---- the film */
-.film .stage {
-  height: clamp(480px, 60vh, 700px);
-}
-.film .stage > canvas {
-  cursor: default;
-}
-.film__words {
-  position: absolute;
-  left: 4.6%;
-  right: 4.6%;
-  top: 5.4%;
-  pointer-events: none;
-}
-.film__words h2 {
-  font-size: clamp(22px, 3.2vw, 42px);
-}
-.film__words p {
-  margin: 0.45em 0 0;
-  font-size: clamp(15px, 1.75vw, 23px);
-  line-height: 1.35;
-  color: rgb(255 255 255 / 0.72);
-  white-space: pre-wrap;
-}
-.film__play {
-  position: absolute;
-  right: 20px;
-  bottom: 20px;
-  height: 34px;
-  font-size: 15px;
-  color: var(--muted);
-}
-.film__play:hover {
-  color: var(--ink);
-}
-.chapters {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px;
-  margin: 16px 0 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: chapter;
-}
-.chapters button {
-  width: 100%;
-  padding: 11px 2px 0;
-  border: 0;
-  border-top: 2px solid var(--rule);
-  background: none;
-  text-align: left;
-  font-size: 17px;
-  line-height: 1.3;
-  color: var(--muted);
-  cursor: pointer;
-  transition:
-    color 0.25s,
-    border-color 0.25s;
-}
-.chapters button::before {
-  counter-increment: chapter;
-  content: counter(chapter) "\2002";
-}
-.chapters button:hover {
-  color: var(--ink);
-}
-.chapters button[aria-current="true"] {
-  border-color: var(--gold);
-  color: var(--ink);
-}
-
 /* ---- find the mistake */
 .spot {
   display: grid;
@@ -825,6 +754,12 @@
   font-size: 17.5px;
   line-height: 1.5;
 }
+.learners em {
+  margin-left: 9px;
+  font-size: 15px;
+  font-style: normal;
+  color: var(--muted);
+}
 .learners b {
   font-size: 19px;
   font-weight: 600;
@@ -1108,18 +1043,6 @@
   }
 }
 @media (max-width: 760px) {
-  .film .stage {
-    height: 480px;
-  }
-  .chapters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 16px;
-  }
-  .chapters button {
-    width: auto;
-    font-size: 16px;
-  }
   .lab__stage {
     height: 420px;
   }

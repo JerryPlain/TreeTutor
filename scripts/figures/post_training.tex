@@ -23,16 +23,16 @@
   }
   \node[small, anchor=base] at (50,105) {#1};}
 
-\tikzset{one run/.style={line width=0.4pt, opacity=0.45, solid}, all runs/.style={line width=1.2pt, line join=round},
-  look Answer/.style={ink}, look Both/.style={focus}, look Exact/.style={soft, dash pattern=on 3pt off 1.2pt},
-  look Steps/.style={soft, dash pattern=on 0.9pt off 1.1pt}}
+\tikzset{one run/.style={line width=0.35pt, opacity=0.4, solid}, all runs/.style={line width=1.2pt, line join=round},
+  look Answer/.style={ink}, look Both/.style={mistake}, look Exact/.style={mistake, dash pattern=on 3pt off 1.2pt},
+  look WorkPrm/.style={correct, dash pattern=on 0.9pt off 1.1pt}, look WorkBoth/.style={correct}, look WorkExact/.style={correct, dash pattern=on 3pt off 1.2pt}}
 
-% The four rewards of one length. #1 Easy or Hard
+% The solvers for the sums of 20 numbers. #1 the rewards
 \newcommand{\curves}[1]{%
-  \foreach \kind in {Steps, Exact, Answer, Both} {
-    \edef\all{\csname runs\kind#1\endcsname}
+  \foreach \kind in {#1} {
+    \edef\all{\csname runs\kind Hard\endcsname}
     \foreach \run in \all \draw[look \kind, one run] \run;
-    \edef\average{\csname mean\kind#1\endcsname}
+    \edef\average{\csname mean\kind Hard\endcsname}
     \draw[look \kind, all runs] \average;
   }}
 
@@ -52,24 +52,27 @@
   \draw[line width=0.6pt] (2.04,3.1) -- (2.04,4.4) (2.04,1.35) -- (2.04,2.33);
 
   % ---------------------------------------------------------------- (b) the solver
-  \node[title] at (4.55,5.0) {(b) Solver: right answers to new problems (\%)};
+  \node[title] at (4.55,5.0) {(b) Solver: right answers to new problems, 20 numbers (\%)};
   \begin{scope}[shift={(5.1,0.92)}, x=0.0315cm, y=0.0352cm]
-    \axes{12 numbers}{1}
-    \curves{Easy}
+    \axes{points for the \textbf{share} of right steps}{1}
+    \curves{Exact, Answer, Both}
+    \node[tiny text, anchor=base east, text=ink] at (59,68) {answer only};
+    \node[tiny text, anchor=base west, text=mistake] at (66,46) {exact check};
+    \node[tiny text, anchor=base west, text=mistake] at (70,5) {PRM};
   \end{scope}
-  \begin{scope}[shift={(8.75,0.92)}, x=0.0315cm, y=0.0352cm]
-    \axes{20 numbers}{0}
-    \curves{Hard}
-    \foreach \y/\words/\look in {\rightAnswerHard/{answer only}/ink, \rightExactHard/{answer + exact check}/soft, \rightBothHard/{answer + PRM}/focus, \rightStepsHard/{PRM only}/soft}
+  \begin{scope}[shift={(8.95,0.92)}, x=0.0315cm, y=0.0352cm]
+    \axes{points for real \textbf{progress}}{0}
+    \curves{WorkPrm, WorkBoth, Answer, WorkExact}
+    \foreach \y/\words/\look in \curveNames
       \node[tiny text, anchor=west, text=\look] at (102,\y) {\words};
   \end{scope}
-  \node[small, anchor=base] at (8.5,0.12) {GRPO updates};
+  \node[small, anchor=base] at (8.6,0.12) {GRPO updates};
 
   % ---------------------------------------------------------------- (c) why
   \node[title] at (14.55,5.0) {(c) What goes wrong};
   \node[small, anchor=base west] at (14.55,4.52) {first mistake, 20 numbers};
   \foreach \y/\name/\none/\stops/\other/\calculation in \mistakeRows {
-    \begin{scope}[shift={(16.05,\y)}, x=0.031cm]
+    \begin{scope}[shift={(16.55,\y)}, x=0.026cm]
       \node[tiny text, anchor=base east] at (-2,0.06) {\name};
       \fill[correct] (0,0) rectangle (\none,0.25);
       \fill[early] (\none,0) rectangle ++(\stops,0.25);
@@ -78,8 +81,6 @@
       \foreach \x in {\none, \none+\stops, \none+\stops+\other} \draw[white, line width=0.6pt] (\x,0) -- ++(0,0.25);
     \end{scope}
   }
-  \node[tiny text, dim, anchor=base west] at (14.55,3.62) {after 20 updates};
-  \node[tiny text, dim, anchor=base west] at (14.55,2.12) {after 100 updates};
   \foreach \x/\y/\colour/\words in {0/0.52/correct/{no mistake}, 1.95/0.52/early/{stops too early}, 0/0.2/number/{wrong number}, 1.95/0.2/mistake/{wrong calculation}} {
     \fill[\colour] (14.55+\x,\y) rectangle ++(0.2,0.2);
     \node[tiny text, anchor=base west] at (14.8+\x,\y+0.03) {\words};

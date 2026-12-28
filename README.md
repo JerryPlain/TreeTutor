@@ -12,11 +12,12 @@
 [![Tests](https://github.com/JerryPlain/TreeTutor/actions/workflows/ci.yml/badge.svg)](https://github.com/JerryPlain/TreeTutor/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-<a href="https://jerryplain.github.io/TreeTutor/"><img src="docs/assets/film.webp" width="100%" alt="A chain of calculations ends in a wrong answer, and nothing says which step is to blame. The search goes back, tries another next step, and the mistake shows. The tree grows to 718 checked steps. The steps that are surely right or surely wrong become training examples, a small model learns them, and then it finds the first mistake in new solutions: 46 of 200 right before, 200 after."/></a>
+<a href="https://jerryplain.github.io/TreeTutor/"><img src="docs/assets/film.webp" width="100%" alt="The sum 3 − 18 − 9 + 20 − 16 + 17 branches into three ways to solve it, and only one of them ends with the right answer. A forest of such trees grows, and their right and wrong steps fill a pen. The pen marks a new solution on a board: four ticks, and a circle around the first mistake. Then 300 answers of the solver turn from mostly wrong to mostly right while it is trained."/></a>
 
-<sub>From a wrong answer to a model that finds the mistake. The tree is a toy problem; the examples, the learning curve and the verdicts come from <a href="scripts/small_experiment.py">small_experiment.py</a>, the first half of the pipeline in five minutes.</sub>
+<sub>Tree search, the reward model that learns from its steps and marks a new solution, and the solver on 300 new problems during its training: from 36 % to 91 % right.
+All of it is from the <a href="#what-comes-out">small run</a>.</sub>
 
-**[Interactive demo](https://jerryplain.github.io/TreeTutor/)** · **[Method in detail](docs/method.md)**
+**[Interactive demo](https://jerryplain.github.io/TreeTutor/)** · **[Explained video](https://jerryplain.github.io/TreeTutor/#video)** · **[Method in detail](docs/method.md)**
 
 [What comes out](#what-comes-out) · [How it works](#how-it-works) · [Why search](#why-search) · [Reported results](#reported-results) · [Getting started](#getting-started) · [Limits](#what-it-does-not-show) · [What comes next](#what-comes-next) · [Citation](#citation)
 
@@ -41,37 +42,42 @@ The whole loop, run on a small scale: the problems are sums, one small model (Qw
 | on new problems | before | after |
 |---|:---:|:---:|
 | **Reward model**: finds the first mistake of a wrong solution | 24 % | **73 %** |
-| **Solver**: right answers, sums of 12 numbers | 36 % | **90 %** |
-| **Solver**: right answers, sums of 20 numbers | 2 % | **72 %** |
+| **Solver**: right answers, sums of 12 numbers | 36 % | **91 %** |
+| **Solver**: right answers, sums of 20 numbers | 2 % | **73 %** |
 
-<sub>The solver after 100 updates with the best of the four rewards below.</sub>
+<sub>The solver after 100 updates with the best of the rewards below.</sub>
 
-<p align="center"><img src="docs/assets/post_training.png" width="100%" alt="(a) The reward model finds 73 instead of 24 per cent of the first mistakes in sums of 12 numbers, and 67 instead of 26 in sums of 20. It finds 94 per cent of the solutions that stop too early, 68 per cent of the wrong numbers and 49 per cent of the wrong calculations. (b) Right answers of the solver during 100 GRPO updates. With the answer alone as the reward they rise from 36 to 90 per cent for 12 numbers and from 2 to 72 for 20 numbers. With answer and reward model: 86 and 21. With answer and exact check: 90 and 67. With the reward model alone: 0. (c) The kinds of first mistakes in sums of 20 numbers. After 20 updates with points for steps, more than 80 per cent of the solutions stop too early. After 100 updates with the reward model, 53 per cent have a wrong calculation, and with the exact check 6 per cent."/></p>
+<p align="center"><img src="docs/assets/post_training.png" width="100%" alt="(a) The reward model finds 73 instead of 24 per cent of the first mistakes in sums of 12 numbers, and 67 instead of 26 in sums of 20. It finds 94 per cent of the solutions that stop too early, 68 per cent of the wrong numbers and 49 per cent of the wrong calculations. (b) Right answers of the solver to sums of 20 numbers during 100 GRPO updates. They start at 2 per cent. With points for the answer only they rise to 72. With more points for the share of right steps: 21 if the reward model judges the steps, 67 with an exact check. With more points for real progress: 45 with the reward model, 65 with reward model and calculator, 73 with the exact check. (c) The kinds of first mistakes. With points for the share of right steps, 82 per cent of the solutions stop too early after 20 updates. With the reward model alone as the judge, a wrong calculation is the first mistake in about half of the solutions in the end; with a calculator at its side in 6 per cent."/></p>
 
 ### Which reward teaches the solver best?
 
-The solver was trained four times on the same problems, each time with other points for its solutions:
+A solution always gets one point for a right answer. The question is what the second point should be for. So the solver was trained again and again on the same problems,
+and only that second point was different:
 
-| points for | 12 numbers | 20 numbers |
-|---|:---:|:---:|
-| *before the training* | *36 %* | *2 %* |
-| **the answer** | **90 %** | **72 %** |
-| the answer and the steps, judged by the reward model | 86 % | 21 % |
-| the answer and the steps, judged by an exact check | 90 % | 67 % |
-| only the steps, judged by the reward model | 0 % | 0 % |
+| one more point for | mistakes found by | 12 numbers | 20 numbers |
+|---|---|:---:|:---:|
+| *before the training* | | *36 %* | *2 %* |
+| nothing: only the answer counts | | 90 % | 72 % |
+| the **share** of right steps | the reward model | 86 % | 21 % |
+| | an exact check | 90 % | 67 % |
+| real **progress** | the reward model and a calculator | 91 % | 65 % |
+| | an exact check | 91 % | 73 % |
 
-<sub>Right answers to 300 new problems after 100 updates, average of three runs with different random seeds.</sub>
+<sub>Right answers to 300 new problems after 100 updates. Average of three runs with different random seeds; for 20 numbers, the answer only and progress were run five times.</sub>
 
-**The solver learns a lot, but here the answer alone is the best teacher.** That is not what one hopes for, and the solutions show why (part c of the figure):
+**Points for steps are easy to get wrong.** They stop doing harm only when they count progress, and when the mistakes are found. The solutions show why (part c of the figure):
 
-1. **Writing less pays.** The points for the steps are the share of right ones, and a solution that stops after eight easy lines has a high share. After 20 updates, 82 % of the
-   solutions stop before all 20 numbers are used; with the answer alone it is 9 %. The solver has to find its way back from there. With points for steps only, it never
-   does: it writes one line, `19 - 3 = 16`, and is done. The exact check does not prevent this, so the flaw is in the way of counting, not in the reward model.
-2. **The solver keeps the mistakes that the reward model does not see.** The reward model finds 94 % of the solutions that stop too early, but only 49 % of the wrong
-   calculations. After the training, a wrong calculation is the first mistake in 53 % of the solutions. With the exact check it is 6 %.
+1. **Count progress, not steps.** With points for the *share* of right steps, writing less pays: who writes eight easy lines and stops makes few mistakes. After 20 updates, 82 %
+   of the solutions stop before all 20 numbers are used; with the answer alone it is 14 %. Points for the *number* of right steps do the opposite. The solver fills the page with lines like
+   `74 = 74`: all of them right, and none of them gets anywhere. So a step has to bring the solution forward. A sum of 20 numbers needs 19 additions, and the second point is the
+   part of them that is done before the first mistake.
+2. **The solver keeps the mistakes that nobody sees.** The reward model finds 94 % of the solutions that stop too early, but only 49 % of the wrong calculations. With it as the only
+   judge, wrong calculations are what is left in the end, and the solver gets 45 %. A calculator sees all of them, so it takes over this part, just as in the
+   [search](#b-check-every-step): 65 %. With a check that finds every mistake, it is 73 %.
 
-A solver learns what it gets points for, not what was meant. Sums are also a task where the answer says a lot. Whether the steps help more where the answer hardly ever
-comes out right by chance is [open](#what-comes-next).
+A solver learns what it gets points for, not what was meant. And more than the answer is not needed here: 72 % with the answer alone and 73 % with progress and an exact check
+is no difference, for five runs each. A sum hardly ever comes out right by chance, so a right answer already says that the steps are right. Where it can be luck, the steps should
+matter more. That is [open](#what-comes-next).
 
 ### Run it yourself
 
@@ -89,15 +95,23 @@ python scripts/small_solver.py --solver http://localhost:8000/v1 \
   --numbers 12 --out runs/sums12/prm
 ```
 
-**2. Solver** (15 to 30 minutes for each training). Stop the first server, and start one with the reward model. `--reward` is `answer`, `both`, `exact` or `steps`:
+**2. Solver** (15 to 45 minutes for each training). Stop the first server, and start one with the reward model:
 
 ```bash
 vllm serve runs/sums12/prm/model --served-model-name prm --port 8001 \
   --gpu-memory-utilization 0.17 --generation-config vllm
 
-python scripts/small_grpo.py --prm http://localhost:8001/v1 \
-  --numbers 12 --reward both --seed 0 --out runs/sums12/both_0
+python scripts/small_grpo.py --prm http://localhost:8001/v1 --numbers 12 \
+  --reward both --out-of problem --calculate --seed 0 --out runs/sums12/progress_0
 ```
+
+| option | what it changes |
+|---|---|
+| `--reward answer` | points for the answer only; needs no reward model |
+| `--reward both` | the second point as well; `--reward exact` takes an exact check in place of the reward model |
+| `--out-of own` | the second point is for the share of right steps |
+| `--out-of problem` | … for progress: the additions before the first mistake, out of those that the problem needs |
+| `--calculate` | a calculator helps the reward model: a step that is calculated wrong is wrong |
 
 The times are for one NVIDIA A40. `--generation-config vllm` matters: without it, the server quietly uses the model's own settings, and one of them is a penalty for repeated
 words, which spoils sums. The [demo page](https://jerryplain.github.io/TreeTutor/#solver) shows real solutions, their rewards, and what the solver learns from them.
@@ -113,10 +127,18 @@ words, which spoils sums. The [demo page](https://jerryplain.github.io/TreeTutor
 | training examples, half of them mistakes | 3,243 | 2,942 |
 | first mistakes found, before → after | 24.4 % → 73.2 % (of 246) | 25.9 % → 66.9 % (of 293) |
 | right solutions accepted, before → after | 0 % → 75.9 % (of 54) | 0 of 7 → 1 of 7 |
-| right answers, points for the answer (three runs) | 90.7, 89.7, 90.0 | 74.7, 73.7, 69.0 |
-| … answer and steps, reward model | 84.0, 87.7, 87.3 | 15.7, 5.7, 40.7 |
-| … answer and steps, exact check | 86.7, 91.0, 91.7 | 67.0, 66.3, 68.7 |
-| … steps only | 0, 0, 0 | 0, 0, 0 |
+| right answers, points for the answer only | 90.7, 89.7, 90.0 | 74.7, 73.7, 69.0, 70.3, 72.7 |
+| … and the share of right steps, reward model | 84.0, 87.7, 87.3 | 15.7, 5.7, 40.7 |
+| … and the share of right steps, exact check | 86.7, 91.0, 91.7 | 67.0, 66.3, 68.7 |
+| … and the number of right steps, reward model | | 0.0, 48.0, 65.7 |
+| … and the number of right steps, exact check | | 2.7, 33.3, 47.7 |
+| … and progress, reward model | | 39.7, 35.7, 59.3 |
+| … and progress, reward model and calculator | 92.3, 90.7, 90.7 | 52.7, 66.0, 74.3, 73.7, 59.7 |
+| … and progress, exact check | 87.3, 94.0, 90.7 | 80.0, 75.3, 75.0, 71.3, 65.0 |
+| the share of right steps, without the answer | 0, 0, 0 | 0, 0, 0 |
+
+The number of right steps is divided by the steps of the longest of the eight solutions (`--out-of longest`). The last row is what happens without a point for the answer: the solver
+writes one line, `19 - 3 = 16`, and is done.
 
 One training: 100 updates, 16 problems per update, 8 solutions per problem, learning rate 2 · 10⁻⁶. The judge of the search is a program that knows the truth and
 misses one mistake in ten on purpose, because a perfect one does not exist in practice.
@@ -125,7 +147,7 @@ misses one mistake in ten on purpose, because a perfect one does not exist in pr
 
 ## How it works
 
-<p align="center"><img src="docs/assets/pipeline.png" width="100%" alt="The method in six parts. (a) Tree search: select the most promising step, let the solver write three possible next steps, write on until there is an answer, and give every step above the score of that answer, plus one or minus one. (b) Every step is checked: SymPy tests whether it is calculated right, and a judge model whether the idea is right. (c) Labels are kept only where steps and answer agree. (d) The process reward model learns to say what is wrong with a step, and is tested on ProcessBench. (e) The solver writes eight solutions to one problem, the reward model judges every step, and GRPO makes the solutions that are better than the average of the group more likely. (f) What is compared. Safe labels per 100 written steps: tree search 51, separate tries 45, breadth first 38, random 32. First mistakes found by the reward model: 24 per cent before and 73 after fine-tuning for sums of 12 numbers, 26 and 67 for 20 numbers. Right answers of the solver for 12 and 20 numbers: 36 and 2 per cent before the training, 90 and 72 with points for the answer only, 86 and 21 with answer and reward model, 90 and 67 with answer and exact check, 0 and 0 with the reward model only. F1 on ProcessBench, from the paper: tree search 39.7, human labels 39.0."/></p>
+<p align="center"><img src="docs/assets/pipeline.png" width="100%" alt="The method in six parts. (a) Tree search: select the most promising step, let the solver write three possible next steps, write on until there is an answer, and give every step above the score of that answer, plus one or minus one. (b) Every step is checked: SymPy tests whether it is calculated right, and a judge model whether the idea is right. (c) Labels are kept only where steps and answer agree. (d) The process reward model learns to say what is wrong with a step, and is tested on ProcessBench. (e) The solver writes eight solutions to one problem. Each gets one point for the right answer, plus its progress before the first mistake, which the reward model finds together with a calculator. GRPO makes the solutions that are better than the average of the group more likely. (f) What is compared. Safe labels per 100 written steps: tree search 51, separate tries 45, breadth first 38, random 32. First mistakes found by the reward model: 24 per cent before and 73 after fine-tuning for sums of 12 numbers, 26 and 67 for 20 numbers. Right answers of the solver for 12 and 20 numbers: 36 and 2 per cent before the training, 90 and 72 with points for the answer only, 86 and 21 with the share of right steps, 91 and 65 with progress judged by the reward model and a calculator, 91 and 73 with progress and an exact check. F1 on ProcessBench, from the paper: tree search 39.7, human labels 39.0."/></p>
 
 Three models take part. The **solver** solves problems, the **judge** is its strict but slow teacher, and the **process reward model (PRM)** learns to judge
 like the teacher, but fast enough to be asked about every step while the solver trains.
@@ -189,11 +211,14 @@ of math problems, in which human annotators have marked the first wrong step. Th
 
 ### (e) Post-train the solver with GRPO
 
-Now the reward model is fixed, and the solver learns. It writes eight solutions $o_1, \dots, o_8$ to the same problem, and each gets a reward:
+Now the reward model is fixed, and the solver learns. It writes eight solutions $o_1, \dots, o_8$ to the same problem, and each gets a reward for its answer and for its progress:
 
 ```math
-r_i = \underbrace{[\text{answer right}]}_{\text{1 or 0, from the known answer}} + \underbrace{\frac{\text{steps before the first mistake}}{\text{all steps}}}_{\text{from the PRM}}
+r_i = \underbrace{[\text{answer right}]}_{\text{1 or 0, from the known answer}} + \underbrace{\frac{\text{steps done before the first mistake}}{\text{steps that the problem needs}}}_{\text{judged by the PRM and a calculator}}
 ```
+
+The work is shared as in (b): the calculator sees whether a step is calculated right, and the PRM whether it is the right step. Why the bottom of the fraction is not simply the number of
+steps that were written is a [result](#which-reward-teaches-the-solver-best) of its own.
 
 A reward alone says little: 1.25 is good for a hard problem and poor for an easy one. So each solution is compared with its group, and the solver $\pi_\theta$ is changed
 so that it writes what was better than the average more often, and what was worse less often:
@@ -209,7 +234,7 @@ A_i = \frac{r_i - \bar r}{\mathrm{std}(r)}, \qquad \text{maximise} \;\; \sum_i A
 | a mistake only in step 4 | wrong | 0 + 3/4 = 0.75 | −0.25 | −0.30 | less often |
 | wrong from the first step | wrong | 0 + 0/4 = 0.00 | −1.00 | −1.19 | much less often |
 
-<sub>A worked example, not a measurement. If the PRM finds no mistake although the answer is wrong, it has missed one, and the reward is 0. The formula is GRPO for the case that every batch
+<sub>A worked example for a problem that needs four steps, not a measurement. If no mistake is found although the answer is wrong, one was missed, and the reward is 0. The formula is GRPO for the case that every batch
 is used once, as here. In general it contains the ratio $\rho$ of the new to the old probability, limited as in PPO: $\min(\rho A,\ \mathrm{clip}(\rho, 0.8, 1.2)\, A)$.</sub>
 
 **Why GRPO and not PPO?** PPO needs a second network, the critic, that predicts how much reward to expect. For a language model that is another large model, and it is
@@ -363,14 +388,16 @@ tests/
 - **Not run at the scale of the paper.** Its own numbers are those of the small run on sums, and the demo page shows a few trees that Qwen2.5 has
   grown on real problems. Whether it reaches the paper's scores on ProcessBench is open.
 - **One small model and one kind of problem.** The comparison of the rewards says something about sums and a model with half a billion parameters, not about reward models in general.
+  In a sum it is also known how many steps are needed. For most problems it is not.
 - **The judge can be wrong.** SymPy covers calculations. Whether a formula fits the problem is for the judge model to say, and the final answer catches
   only a part of its errors.
 - **Mathematics with a checkable answer.** The label rule needs a known final answer, so proofs and open questions are out of reach.
 
 ## What comes next
 
-1. **Points that do not pay for stopping.** Count the right steps out of those of the longest solution in the group instead of the solution's own (`--out-of longest` in
-   [`small_grpo.py`](scripts/small_grpo.py)). Then a solution that stops after eight lines of twenty has gone less than half the way.
+1. **Progress that nobody can count.** A sum of 20 numbers needs 19 additions, but nobody knows how many steps a competition problem takes. The search can estimate it: write on from a
+   step many times, and see how often the answer comes out right. A step is progress if the chance goes up. [Rewarding Progress](https://arxiv.org/abs/2410.08146) trains reward models
+   on exactly this, and the trees of (a) already contain such tries.
 2. **The next round.** A solver that has learned makes other mistakes than the ones that the reward model has seen. So the better solver should write new trees, and the reward
    model should learn from them again. This is the dashed arrow in the [figure](#how-it-works).
 3. **Blame only what is wrong.** One number for the whole solution also punishes the right steps before the mistake. [Save the Good Prefix](https://arxiv.org/abs/2601.18984)

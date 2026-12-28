@@ -59,16 +59,23 @@ At the end, correct and incorrect samples are balanced, and the validation part 
 ## Post-training the solver
 
 [`small_grpo.py`](../scripts/small_grpo.py) trains the solver $\pi_\theta$ with the [`GRPOTrainer`](https://huggingface.co/docs/trl/main/en/grpo_trainer) of TRL. It writes
-$G = 8$ solutions $o_1, \dots, o_G$ to a problem. The reward model goes through the $n_i$ steps of solution $i$ and calls the first $k_i$ of them right; without a mistake, $k_i = n_i$. The
-reward is
+$G = 8$ solutions $o_1, \dots, o_G$ to a problem, and each gets the reward
 
 ```math
-r_i = [\text{answer right}] + \frac{k_i}{n_i}
+r_i = [\text{answer right}] + p_i, \qquad 0 \le p_i \le 1
 ```
 
-and 0 if the reward model finds no mistake although the answer is wrong, because then it has missed one. A solution without a verdict is left out. The other rewards of the comparison are
-only the first term (`answer`), only the second (`steps`), and both with the exact check in place of the reward model (`exact`). With `--out-of longest`, the right steps are divided
-by $\max_j n_j$, the steps of the longest solution in the group.
+or 0 if no mistake is found although the answer is wrong, because then one was missed. For $p_i$, the reward model goes through the $n_i$ steps of the solution and calls the first $k_i$ of them
+right; without a mistake, $k_i = n_i$. There are three ways to count these steps:
+
+| `--out-of` | $p_i$ | what the solver learns from it |
+|---|---|---|
+| `own` | $k_i / n_i$, the share of right steps | to stop early: a short solution has few mistakes |
+| `longest` | $k_i / \max_j n_j$, their number, compared with the longest solution of the group | to fill the page: `74 = 74` is a right step as well |
+| `problem` | the additions in the first $k_i$ steps, out of those that the problem needs (19 for 20 numbers) | to get on |
+
+A calculator can help the reward model (`--calculate`): the first mistake is then the first step that the reward model calls wrong or that is calculated wrong. The other rewards of the
+comparison are only the first term (`answer`), only the second (`steps`), and both with an exact check in place of the reward model (`exact`). A solution without a verdict is left out.
 
 Each solution is compared with its group, and the update raises the probability of its tokens $t$ or lowers it:
 
@@ -87,7 +94,7 @@ first model.
 | one update | 16 problems, 8 solutions to each, sampled at temperature 1 |
 | training | 100 updates, learning rate $2 \cdot 10^{-6}$ after 10 updates of warm-up |
 | test | greedy answers to 300 other problems, every 20 updates |
-| seeds | 0, 1, 2; each has its own 1,600 training problems, and all rewards see the same ones |
+| seeds | 0, 1 and 2; for 20 numbers also 3 and 4 with points for the answer only and for progress (reward model and calculator, or exact check); each has its own 1,600 training problems, and all rewards see the same ones |
 
 In a sum, a program can say what is wrong. The first mistake is one of three kinds: a *wrong calculation* (`49 - 14 = 36`), a *wrong number* (one that is not in the
 problem, has the wrong sign or was used before), or the solution *stops too early* (it states an answer although there are numbers left, or never states one).

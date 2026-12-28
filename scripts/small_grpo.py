@@ -9,9 +9,14 @@ The solver, Qwen2.5-0.5B-Instruct, writes eight solutions to each problem. GRPO 
 of their group more likely and the others less likely. The score is one of four:
 
     answer   1 if the final answer is right, else 0
-    both     the same, plus the share of steps before the first mistake that the reward model finds
-    steps    only that share, to see what happens without the answer
+    both     the same, plus up to 1 more for the steps before the first mistake that the reward model finds
+    steps    only the points for the steps, to see what happens without the answer
     exact    like both, but with the exact check in place of the reward model: marks that are never wrong
+
+What the steps are worth depends on ``--out-of``: their share of the solution (own), their number compared with the
+longest of the eight (longest), or the part of the problem's additions that they have done (problem). The first
+teaches the solver to stop early and the second to fill the page, so ``--out-of problem`` is the one to use. With
+``--calculate``, a calculator helps the reward model.
 
 The problems are the toy sums again, new ones for the training and others for the test, so every step can be checked
 exactly. ``exact`` shows what a perfect reward model would be worth. The other three never see the exact check.
@@ -34,7 +39,18 @@ from datasets import Dataset
 from transformers import AutoModelForCausalLM, AutoTokenizer, TrainerCallback
 from trl import GRPOConfig, GRPOTrainer
 
-from small_solver import FIRST_TEST, ask, first_mistake, is_correct, make_sum, solve, split
+from small_solver import (
+    FIRST_TEST,
+    additions,
+    ask,
+    calculates,
+    first_mistake,
+    is_correct,
+    make_sum,
+    numbers,
+    solve,
+    split,
+)
 from treetutor import prompts
 from treetutor.processbench import NO_ERROR
 
@@ -47,13 +63,19 @@ def problems(first: int, count: int, length: int, largest: int) -> list[dict]:
     return rows
 
 
-def score(right: bool, steps: int, mistake: int | None, kind: str, out_of: int) -> float | None:
+def progress(problem: str, steps: list[str], out_of: str, longest: int) -> float:
+    """What the steps before the first mistake are worth, between 0 and 1."""
+    if out_of == "problem":  # a problem with 20 numbers needs 19 additions
+        return min(1.0, additions(steps) / (len(numbers(problem.split("Compute")[1])) - 1))
+    return len(steps) / longest
+
+
+def score(right: bool, mistake: int | None, kind: str, share: float) -> float | None:
     """The reward of one solution. ``mistake`` is the first step that the reward model calls wrong."""
     if kind == "answer":
         return float(right)
     if mistake is None:
         return None  # no verdict: leave the solution out
-    share = (steps if mistake == NO_ERROR else mistake) / out_of
     if kind == "steps":
         return share
     if not right and mistake == NO_ERROR:
@@ -64,8 +86,9 @@ def score(right: bool, steps: int, mistake: int | None, kind: str, out_of: int) 
 class Reward:
     """Asks the reward model about every step of every solution at once. It runs on a vLLM server."""
 
-    def __init__(self, kind: str, out_of: str, url: str | None, tokenizer, max_tokens: int, log: Path):
-        self.kind, self.out_of, self.tokenizer, self.max_tokens, self.log = kind, out_of, tokenizer, max_tokens, log
+    def __init__(self, kind: str, out_of: str, calculate: bool, url: str | None, tokenizer, max_tokens: int, log: Path):
+        self.kind, self.out_of, self.calculate = kind, out_of, calculate
+        self.tokenizer, self.max_tokens, self.log = tokenizer, max_tokens, log
         self.http = httpx.Client(base_url=(url or "http://localhost").rstrip("/") + "/", timeout=600)
         self.__name__ = kind
 
@@ -90,6 +113,8 @@ class Reward:
         verdicts, found = iter(self.verdicts(asked)), []
         for steps in solutions:
             said = [next(verdicts) for _ in steps]
+            if self.calculate:
+                said = [verdict if calculates(step) else False for verdict, step in zip(said, steps)]
             place = next((i for i, verdict in enumerate(said) if verdict is not True), NO_ERROR)
             found.append(None if place != NO_ERROR and said[place] is None else place)
         return found
@@ -103,8 +128,9 @@ class Reward:
         rows = []
         for p, text, a, s, mistake in zip(problem, texts, answer, steps, self.first_mistakes(problem, steps)):
             right = is_correct(text, a)
-            out_of = longest[p] if self.out_of == "longest" else len(s)
-            reward = score(right, len(s), mistake, self.kind, out_of) if s else 0.0
+            before = s[:mistake] if mistake is not None and mistake != NO_ERROR else s
+            share = progress(p, before, self.out_of, longest[p] if self.out_of == "longest" else max(1, len(s)))
+            reward = score(right, mistake, self.kind, share) if s else 0.0
             rows.append({"problem": p, "steps": s, "right": right, "mistake": mistake, "reward": reward})
         if not self.log.exists():  # keep the groups of the first update, to look at
             self.log.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
@@ -151,9 +177,15 @@ def main() -> None:
     parser.add_argument("--reward", choices=("answer", "both", "steps", "exact"), default="both")
     parser.add_argument(
         "--out-of",
-        choices=("own", "longest"),
+        choices=("own", "longest", "problem"),
         default="own",
-        help="count the right steps out of the steps of the solution, or of the longest one in its group",
+        help="what the steps before the first mistake are compared with: all steps of the solution, the steps of the "
+        "longest solution in the group, or the additions that the problem needs",
+    )
+    parser.add_argument(
+        "--calculate",
+        action="store_true",
+        help="a step with a wrong calculation is a mistake, whatever the reward model says",
     )
     parser.add_argument("--prm", metavar="URL", help="a vLLM server with the reward model")
     parser.add_argument("--solver", default="Qwen/Qwen2.5-0.5B-Instruct")
@@ -178,8 +210,9 @@ def main() -> None:
     training = [row for row in training if row["problem"] not in known]
     tokenizer = AutoTokenizer.from_pretrained(args.solver)
     reward = Reward(
-        args.reward, args.out_of, args.prm, tokenizer, 60 + 9 * args.numbers, args.out / "first_update.jsonl"
-    )
+        args.reward, args.out_of, args.calculate, args.prm, tokenizer, 60 + 9 * args.numbers,
+        args.out / "first_update.jsonl",
+    )  # fmt: skip
     settings = GRPOConfig(
         output_dir=str(args.out / "trainer"), max_steps=args.updates, learning_rate=args.rate, warmup_steps=10,
         num_generations=args.group, per_device_train_batch_size=args.batch * args.group // 8,

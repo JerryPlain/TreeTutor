@@ -21,6 +21,20 @@ HERE = Path(__file__).resolve().parent
 ASSETS = HERE.parents[1] / "docs" / "assets"
 
 
+def spread(heights: list[float], gap: float) -> list[float]:
+    """Heights from the top down, moved apart as little as possible until neighbours are at least `gap` apart."""
+    groups = [[height, 1] for height in heights]  # centre and size of the groups that touch each other
+    i = 1
+    while i < len(groups):
+        (above, n), (below, m) = groups[i - 1], groups[i]
+        if above - below >= gap * (n + m) / 2:
+            i += 1
+            continue
+        groups[i - 1 : i + 1] = [[(n * above + m * below) / (n + m), n + m]]
+        i = max(i - 1, 1)
+    return [centre + gap * ((size - 1) / 2 - k) for centre, size in groups for k in range(size)]
+
+
 def results() -> str:
     """The measured numbers as LaTeX macros: Easy for the short sums, Hard for the long ones."""
     data = json.loads((HERE.parents[1] / "docs/demo/data/solver.json").read_text())
@@ -40,12 +54,31 @@ def results() -> str:
             macros[f"right{kind}{name}"] = f"{means[-1]:.0f}"
             macros[f"mean{kind}{name}"] = paths[0]
             macros[f"runs{kind}{name}"] = ",".join(f"{{{path}}}" for path in paths[1:])
+    # the names at the right end of the curves: at the height of their curve, but never on top of each other
+    names = [("WorkExact", "exact check", "correct"), ("Answer", "answer only", "ink"),
+             ("WorkBoth", "PRM + calculator", "correct"), ("WorkPrm", "PRM", "correct")]  # fmt: skip
+    ends = sorted(((float(macros[f"right{kind}Hard"]), words, look) for kind, words, look in names), reverse=True)
+    heights = spread([end for end, *_ in ends], 8.5)
+    macros["curveNames"] = ",".join(f"{y:.1f}/{{{words}}}/{look}" for y, (_, words, look) in zip(heights, ends))
     # what goes wrong in the long sums: y / name / no mistake / stops too early / wrong number / wrong calculation
-    names, rows = {"answer": "answer only", "both": "answer + PRM", "exact": "answer + exact"}, []
-    for place, y in ((1, 3.22), (-1, 1.72)):
-        for i, (kind, words) in enumerate(names.items()):
-            rows.append([f"{y - 0.34 * i:.2f}", words, *data["20"]["mistakes"][kind][place]])
-    rows.append(["4.02", "before", *data["20"]["mistakes"]["answer"][0]])
+    rows = []
+    for i, (words, kind, update) in enumerate((
+        ("before", "answer", 0),
+        ("answer only", "answer", 100),
+        ("share, PRM, 20 updates", "both", 20),
+        ("share, PRM", "both", 100),
+        ("share, exact check", "exact", 100),
+        ("progress, PRM", "work_prm", 100),
+        ("progress, PRM + calculator", "work_both", 100),
+        ("progress, exact check", "work_exact", 100),
+    )):  # fmt: skip
+        rows.append(
+            [
+                f"{4.02 - 0.41 * i:.2f}",
+                f"{{{words}}}",
+                *data["20"]["mistakes"][kind][data["20"]["updates"].index(update)],
+            ]
+        )
     macros["mistakeRows"] = ",".join("/".join(map(str, row)) for row in rows)
     return "".join(f"\\newcommand{{\\{name}}}{{{value}}}\n" for name, value in macros.items())
 

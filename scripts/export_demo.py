@@ -17,6 +17,7 @@ from collections import Counter
 from pathlib import Path
 
 from treetutor.dataset import tree_samples, usable_steps
+from treetutor.processbench import NO_ERROR
 from treetutor.tree import Tree
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -112,7 +113,7 @@ def post_training(folder: Path, shown: int = 30) -> dict:
     first run with each reward also which of the test problems it solves, and its solutions to the first of them, with
     the place of the first mistake.
     """
-    from small_solver import first_mistake, is_correct, mistake, split
+    from small_solver import additions, first_mistake, is_correct, mistake, numbers, split
 
     prm = json.loads((folder / "prm" / "report.json").read_text())
     counts = json.loads((folder / "prm" / "data" / "tree_stats.json").read_text())
@@ -138,7 +139,7 @@ def post_training(folder: Path, shown: int = 30) -> dict:
         kinds[kind][0] += 1
         kinds[kind][1] += row["prediction"] == place
     data["prm"]["kinds"] = kinds
-    for kind in ("answer", "both", "exact", "steps", "far_both", "far_exact", "far_steps"):
+    for kind in ("answer", "both", "exact", "far_both", "far_exact", "work_prm", "work_both", "work_exact", "steps"):
         folders = sorted(run.parent for run in folder.glob(f"{kind}_*/log.json"))  # written when a run is over
         if not folders:
             continue
@@ -171,8 +172,10 @@ def post_training(folder: Path, shown: int = 30) -> dict:
         if not data["groups"] or data["groups"][-1]["problem"] != row["problem"]:
             data["groups"].append({"problem": row["problem"], "solutions": []})
         truth = first_mistake(row["problem"], row["steps"])
+        before = row["steps"] if row["mistake"] in (None, NO_ERROR) else row["steps"][: row["mistake"]]
+        done = [additions(before), len(numbers(row["problem"])) - 1]  # so many of the additions that it takes
         data["groups"][-1]["solutions"].append(
-            {key: row[key] for key in ("steps", "right", "mistake", "reward")} | {"truth": truth}
+            {key: row[key] for key in ("steps", "right", "mistake", "reward")} | {"truth": truth, "done": done}
         )
     return data
 
