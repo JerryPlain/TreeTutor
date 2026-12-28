@@ -1,5 +1,5 @@
 /* "Then it teaches the solver": eight real solutions to one problem with their rewards, and what the solver has learned. */
-import { $, make, mark, minus, thousands } from "./page.js";
+import { $, make, mark, minus, plain, thousands } from "./page.js";
 
 /* What the solver gets points for, who checks the steps, colour and dashes of the line */
 const REWARDS = {
@@ -14,15 +14,14 @@ const REWARDS = {
 };
 const GOES_WRONG = ["no mistake", "stops too early", "a wrong number", "a wrong calculation"]; // as in solver.json
 const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length;
-const shown = (step) => minus(step.replace(/\\boxed\{(.*?)\}/, "$1").replace(/\*\*/g, ""));
 /* One line of a solution: right, wrong, or not judged (null) */
-const written = (step, verdict) => make("li", verdict === null ? "is-off" : "", verdict === null ? make("i") : mark(verdict), make("span", "", shown(step)));
+const written = (step, verdict) => make("li", verdict === null ? "is-off" : "", verdict === null ? make("i") : mark(verdict), make("span", "", plain(step)));
 const signed = (value) => `${value < -0.005 ? "−" : value > 0.005 ? "+" : ""}${Math.abs(value).toFixed(2)}`;
 
 export function solver(data) {
   const lengths = Object.keys(data);
   let length = lengths.at(-1);
-  let reward = "both";
+  let reward = "work";
   let at = 0; // which group of eight
   let row = 0; // which of the eight is open
 
@@ -81,7 +80,7 @@ export function solver(data) {
       ...(spread < 1e-6
         ? [make("b", "other", `All eight get ${average.toFixed(2)}. `), "None is better than the average, so the solver learns nothing from this problem."]
         : [make("b", "", `The average is ${average.toFixed(2)}. `), `${right ? `${right} of the eight answers ${right > 1 ? "are" : "is"} right. ` : "None of the eight answers is right, but some went wrong later than others. "}The solver will write what is above the average more often, and what is below it less often.`]), // prettier-ignore
-      ...(short < 0 ? [] : [make("span", reward === "both" ? "gold" : "ours", ` Solution ${short + 1} stops after ${solutions[short].steps.length - 1} steps and ${reward === "both" ? "still gets" : "now gets only"} ${rewards[short].toFixed(2)}${reward === "both" ? ": a trap, see below" : ""}.`)]), // prettier-ignore
+      ...(short < 0 ? [] : [make("span", reward === "both" ? "gold" : "ours", ` Solution ${short + 1} stops after ${solutions[short].steps.length - 1} steps and ${reward === "both" ? "still gets" : "gets only"} ${rewards[short].toFixed(2)}${reward === "both" ? ": a trap, see below" : ""}.`)]), // prettier-ignore
     );
     row = Math.min(row, solutions.length - 1);
     sheet();
@@ -100,13 +99,16 @@ export function solver(data) {
     });
     const total = s.steps.length;
     const good = s.mistake < 0 ? total : s.mistake;
-    const says = reward === "answer"
+    const point = s.right ? "1 for the right answer" : s.bare ? "0 for an answer without its box" : "0 for the wrong answer";
+    const says = s.bare && (reward === "answer" || s.mistake < 0)
+      ? "The answer is right, but it does not stand in the box that the prompt asks for. In the training that earns 0 points."
+      : reward === "answer"
       ? `Only the answer counts: ${s.right ? "right, 1 point" : "wrong, 0 points"}.`
       : s.mistake < 0 && !s.right
         ? "The answer is wrong, but the reward model finds no mistake. So it has missed one, and the solution gets 0 points."
         : reward === "both"
-          ? `${s.right ? "1 for the right answer" : "0 for the wrong answer"}, and ${good}/${total} for the ${good} of ${total} steps before the first mistake${s.mistake < 0 ? " (there is none)" : ""}: ${s.reward.toFixed(2)}.`
-          : `${s.right ? "1 for the right answer" : "0 for the wrong answer"}, and ${Math.min(...s.done)}/${s.done[1]} because the steps before the first mistake do ${Math.min(...s.done)} of the ${s.done[1]} additions that the problem needs: ${worth(s).toFixed(2)}.`; // prettier-ignore
+          ? `${point}, and ${good}/${total} for the ${good} of ${total} steps before the first mistake${s.mistake < 0 ? " (there is none)" : ""}: ${s.reward.toFixed(2)}.`
+          : `${point}, and ${Math.min(...s.done)}/${s.done[1]} because the steps before the first mistake do ${Math.min(...s.done)} of the ${s.done[1]} additions that the problem needs: ${worth(s).toFixed(2)}.`; // prettier-ignore
     const truth = reward === "answer" || s.truth === s.mistake ? "" : s.truth < 0 ? " In truth there is no mistake." : ` In truth the first mistake is in line ${s.truth + 1}.`;
     $("groupSheet").replaceChildren(make("h3", "", `Solution ${row + 1}`), make("ol", "written", ...lines), make("p", "", says, make("b", "gold", truth)));
   }
@@ -120,7 +122,7 @@ export function solver(data) {
   // ---- what it has learned
   const [width, height, left, right, top, low] = [600, 400, 40, 578, 16, 344];
   let update = 0;
-  let learner = "both";
+  let learner = "work_both";
 
   function chart() {
     const { runs, updates } = data[length];
@@ -173,7 +175,8 @@ export function solver(data) {
     const count = [...bits].filter((bit) => bit === "1").length;
     $("solvedCount").textContent = count;
     $("solved").setAttribute("aria-label", `${count} of ${bits.length} problems solved after ${update} updates`);
-    $("solvedAll").textContent = ` of ${thousands(bits.length)} new problems solved`;
+    const several = run.runs[learner].length;
+    $("solvedAll").textContent = ` of ${thousands(bits.length)} new problems solved${several > 1 ? ` in the first of ${several} runs` : ""}`;
     $("updateOut").textContent = update ? `after ${update} updates` : "before the training";
     $("testProblem").textContent = minus(problems[problem][0].replace(/^Compute |\.$/g, ""));
     $("testAnswer").textContent = minus(problems[problem][1]);

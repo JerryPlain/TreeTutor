@@ -3,8 +3,7 @@ import { $, make, minus, thousands } from "./page.js";
 
 export function training(data) {
   const { labels } = data;
-  const labelled = labels["(steps) labelled correct"] + labels["(steps) labelled incorrect"];
-  const numbers = { tProblems: data.problems, tSteps: data.steps, tLabelled: labelled, tExamples: data.examples_total };
+  const numbers = { tProblems: data.problems, tSteps: data.steps, tLabelled: labels.right + labels.wrong, tExamples: data.examples_total };
   for (const [id, n] of Object.entries(numbers)) $(id).textContent = thousands(n);
 
   // ---- one example as the model sees it

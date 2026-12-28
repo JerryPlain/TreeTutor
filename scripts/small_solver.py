@@ -87,6 +87,15 @@ def plain(step: str) -> str:
     return re.sub(r"- ?- ?(?=\d)", "+ ", re.sub(r"\+ ?- ?(?=\d)", "- ", step))
 
 
+def stated_answer(step: str) -> str | None:
+    """The final answer, if the step gives one. An answer without its box is an answer, too."""
+    step = plain(COUNTER.sub("", step))
+    answer, found = last_boxed(step), [] if SUM.findall(step) else numbers(step)
+    if answer is None and len(set(found)) == 1 and re.search(r"answer|result|total|sum", step, re.IGNORECASE):
+        answer = str(found[0])
+    return answer
+
+
 def check(left: list[int], step: str) -> tuple[bool, str, list[int]]:
     """Is the step right, why, and which numbers are left after it?"""
     left, step = list(left), plain(COUNTER.sub("", step))
@@ -109,17 +118,14 @@ def check(left: list[int], step: str) -> tuple[bool, str, list[int]]:
             if sum(numbers(other)) != sum(terms):
                 return False, f"{first.strip()} is {sum(terms)}, not {sum(numbers(other))}.", [*left, claimed]
         left.append(claimed)
-    stated = [] if chains else numbers(step)
-    answer = last_boxed(step)
-    if answer is None and len(set(stated)) == 1 and re.search(r"answer|result|total|sum", step, re.IGNORECASE):
-        answer = str(stated[0])  # an answer without its box is an answer, too
+    answer = stated_answer(step)
     if answer is not None:
         if len(left) != 1:
             return False, f"This is not the end: {len(left)} numbers are left.", left
         if normalize(answer) != str(left[0]):
             return False, f"The number that is left is {left[0]}, not {normalize(answer)}.", left
         return True, "It is the only number left.", left
-    for number in stated:
+    for number in [] if chains else numbers(step):
         if number not in left and -number not in left:
             return False, f"{number} is not one of the numbers that are left.", left
     if not chains:
@@ -156,7 +162,18 @@ def additions(steps: list[str]) -> int:
     return sum(len(numbers(chain.split("=")[0])) - 1 for chain in chains)
 
 
-def is_correct(text: str, answer: str) -> bool:
+def final_answer(steps: list[str]) -> str | None:
+    """What a solution says in its last line; one without the box that the prompt asks for counts, too."""
+    return stated_answer(steps[-1]) if steps else None
+
+
+def is_solved(text: str, answer: str) -> bool:
+    found = final_answer(split(text)) or last_boxed(text)
+    return found is not None and normalize(found) == answer
+
+
+def is_boxed(text: str, answer: str) -> bool:
+    """Does the right answer stand in the box? Only this earns the point for the answer in the training."""
     found = last_boxed(text)
     return found is not None and normalize(found) == answer
 
@@ -300,7 +317,8 @@ def main() -> None:
     texts = solve(model, tokenizer, [ask(p.text) for p in sums], 20 * args.numbers, sample=True)
     rows = [{"problem": p.text, "steps": split(text)} for p, text in zip(sums, texts)]
     rows = [row | {"label": first_mistake(row["problem"], row["steps"])} for row in rows if row["steps"]]
-    report = {"model": args.model, "problems": args.problems, "numbers": args.numbers, "largest": args.largest}
+    report = {"model": args.model, "problems": args.problems, "numbers": args.numbers, "largest": args.largest,
+              "epochs": args.epochs}  # fmt: skip
     for when in ("before", "after"):
         if when == "after":
             file = args.out / "data" / "tree_train.jsonl"

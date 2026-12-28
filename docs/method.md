@@ -33,6 +33,21 @@ The search ends after 8 rounds, or as soon as it has three solutions with a righ
 
 $Q$ says where to search next, and nothing else. It never decides whether a step is right. That is what the checks are for, and the labels come from them.
 
+### Is a tree worth it?
+
+Why not simply write more solutions? Because each of them starts from zero. The search returns to steps that went well, and so it reuses what it already knows to be right. With the
+toy solver, 200 problems, and the same number of written steps for everyone:
+
+| per 100 written steps | steps with a label | different mistakes | mistakes next to a right step from the same start |
+|---|:---:|:---:|:---:|
+| **tree search (UCT)** | **51.3** | **9.2** | **3.2** |
+| tree search, breadth first | 38.4 | 7.0 | 2.5 |
+| tree search, random step | 31.7 | 5.9 | 3.0 |
+| independent solutions | 44.5 | 8.5 | 2.4 |
+
+A tree alone is not enough: grown breadth first or at random, it labels fewer steps than independent solutions do. What pays is the choice of where to look next.
+`python scripts/compare_search.py` prints this table in about ten seconds. It shows how the search spends its steps, not what a language model gains.
+
 ## Checks
 
 1. The policy model restates the calculations of a step as at most four claims in SymPy syntax. It is told to copy the numbers as they are, also when
@@ -55,6 +70,35 @@ The final answer is compared with the reference by [Math-Verify](https://github.
 
 A step that was judged correct although SymPy refuted one of its claims is left out on its own. A step that several solutions share gives one sample.
 At the end, correct and incorrect samples are balanced, and the validation part is split off by problem, so that no problem is on both sides.
+
+## Solving new problems with the reward model as the guide
+
+While the training data is written, the right answers are known. [`small_search.py`](../scripts/small_search.py) uses the same search where nobody knows them: the reward model and a calculator take the
+place of the checks, and a step counts as right if both of them accept it.
+
+1. The search begins with the solution that the solver writes in one go. It is read step by step, up to the first step that is called wrong.
+2. Each round goes down the tree to the most promising place, as above, and the solver writes $K = 3$ next steps there. From those that are accepted it writes on until a step is
+   called wrong or there is an answer.
+3. There is no right answer to compare with, so what comes back from a path is how far it got before the first step that was called wrong. A place from which no way on is found is a dead end,
+   and the search goes back further.
+4. It stops at the first whole solution in which every step is accepted, or when 10 steps have been written for each number of the problem. If there is none until then, the first solution stays the answer.
+
+$K = 3$ and $c = 0.5$ were chosen on 200 other problems. The control is to start again from scratch whenever a step is called wrong, with the same guide and as many steps:
+
+| | 12 numbers | 20 numbers |
+|---|:---:|:---:|
+| solved in one go | 43.3 % | 5.7 % |
+| solved with the **tree search** | 54.7 % | 4.7 % |
+| solved when starting again **from scratch** | 57.0 % | 5.3 % |
+| accepted solutions in the tree search | 172, of which 150 are right | 53, of which 2 are right |
+| accepted solutions from scratch | 170, of which 157 are right | 21, none of them right |
+| steps written per problem, tree search and from scratch | 66 and 67 | 186 and 195 |
+
+With 12 numbers the reward model can be trusted: about nine of ten solutions that it accepts are right. The gain comes from the reward model and not from the tree, because going back to
+a right step is no better than starting again.
+
+With 20 numbers neither way helps. A search looks for a solution that is accepted, not for one that is right, so it finds what the judge overlooks: 35 of the 53 accepted solutions contain no sum at all,
+only words, and an answer that comes from nowhere.
 
 ## Post-training the solver
 
@@ -88,6 +132,17 @@ L = -\frac{1}{T} \sum_{i,t} \min\!\big(\rho_{i,t} A_i,\; \mathrm{clip}(\rho_{i,t
 with $\varepsilon = 0.2$ and $T$ the number of all tokens in the batch. Every batch is used once, so $\rho = 1$ at the time of the update, and there is no penalty for the distance to the
 first model.
 
+Four solutions to a problem that needs four steps, as a worked example and not a measurement:
+
+| four solutions | answer | reward | minus the average (1.00) | $A_i$ | from now on |
+|---|:---:|:---:|:---:|:---:|---|
+| every step is right | right | 1 + 4/4 = 2.00 | +1.00 | +1.19 | much more often |
+| a mistake in step 2, and a lucky answer | right | 1 + 1/4 = 1.25 | +0.25 | +0.30 | more often |
+| a mistake only in step 4 | wrong | 0 + 3/4 = 0.75 | −0.25 | −0.30 | less often |
+| wrong from the first step | wrong | 0 + 0/4 = 0.00 | −1.00 | −1.19 | much less often |
+
+In the small run:
+
 | | |
 |---|---|
 | solver and reward model | Qwen2.5-0.5B-Instruct; the reward model with a merged LoRA, the solver with all its weights |
@@ -96,8 +151,18 @@ first model.
 | test | greedy answers to 300 other problems, every 20 updates |
 | seeds | 0, 1 and 2; for 20 numbers also 3 and 4 with points for the answer only and for progress (reward model and calculator, or exact check); each has its own 1,600 training problems, and all rewards see the same ones |
 
+In the training, an answer earns its point only in the `\boxed{}` that the prompt asks for. In the tests, the last answer that is stated counts, with or without the box. That makes a difference only
+before the training: the first solver gets 43 % of the sums of 12 numbers right, and 36 % right and in a box.
+
 In a sum, a program can say what is wrong. The first mistake is one of three kinds: a *wrong calculation* (`49 - 14 = 36`), a *wrong number* (one that is not in the
 problem, has the wrong sign or was used before), or the solution *stops too early* (it states an answer although there are numbers left, or never states one).
+
+### What others have found
+
+Points for steps are known to be tricky. [PURE](https://arxiv.org/abs/2504.15275) reports that training breaks down when step rewards are simply added up, and that it lasts longer
+when the worst step counts. [PAPO](https://arxiv.org/abs/2603.26535) saw solutions grow longer and longer while fewer were right. [Save the Good Prefix](https://arxiv.org/abs/2601.18984) holds back the
+penalty until the first mistake, so that the right steps before it are not blamed. [Rewarding Progress](https://arxiv.org/abs/2410.08146) trains reward models on the chance of a right answer that a step
+adds, which does not need to know how many steps a problem takes.
 
 ## Problems that must not be used
 

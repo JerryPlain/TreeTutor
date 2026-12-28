@@ -1,0 +1,75 @@
+% One problem before and after each part of the project: docs/assets/compare. Built by draw_figures.py, which writes results.tex from docs/demo/data/parts.json.
+\input{style}
+\input{results}
+\newcommand{\rowheight}{0.37}
+\tikzset{written/.style={small, anchor=base west, inner sep=0pt}, head/.style={small, dim, anchor=base}}
+
+% A verdict. #1 where, #2 right, wrong or open
+\newcommand{\verdict}[2]{\coordinate (m) at (#1); \edef\what{#2}\def\isright{right}\def\iswrong{wrong}%
+  \ifx\what\isright \good{m} \fi \ifx\what\iswrong \bad{m} \fi}
+
+% What comes out for this problem. #1 x, #2 right or wrong, #3 the words
+\newcommand{\cameout}[3]{\verdict{#1,\resultline}{#2}\node[small, anchor=base west, text=\ifx\what\isright correct\else mistake\fi] at (#1+0.18,\resultline-0.08) {#3};}
+
+% The result over all new problems. #1 left, #2 what is counted, #3 #4 names, #5 #6 values
+\newcommand{\results}[6]{%
+  \begin{scope}[shift={(#1,\resultline-0.95)}]
+    \draw[line width=0.4pt, line] (0,0.42) -- (5.6,0.42);
+    \node[small, anchor=base west, inner sep=0pt] at (0,0) {#2};
+    \foreach \name/\value/\colour/\y in {#3/#5/line/-0.47, #4/#6/correct/-0.86} {
+      \node[tiny text, dim, anchor=base west, inner sep=0pt] at (0,\y+0.055) {\name};
+      \fill[\colour] (1.15,\y) rectangle ++(\value*0.036,0.24);
+      \node[small, anchor=base west] at (1.2+\value*0.036,\y+0.045) {\textbf{\value\,\%}};
+    }
+  \end{scope}}
+
+% A solution, line by line; what follows the first mistake is grey. #1 left, #2 number/words/look, ...
+\newcommand{\solutionlines}[2]{%
+  \foreach \n/\words/\look in #2 {
+    \verdict{#1,-\n*\rowheight+0.02}{\look}
+    \edef\what{\look}\def\isopen{open}
+    \node[written, text=\ifx\what\isopen soft\else ink\fi] at (#1+0.22,-\n*\rowheight-0.06) {\words};
+  }}
+
+\begin{document}
+\begin{paperfigure}
+  \pgfmathsetmacro{\resultline}{-\lineCount*\rowheight-0.42}
+  \node[small, dim, anchor=base west, inner sep=0pt] at (0,1.88) {a new problem};
+  \node[anchor=base west, inner sep=0pt] at (1.95,1.88) {$\theProblem = \theAnswer$};
+
+  % ---------------------------------------------------------------- (a) the reward model
+  \node[title] at (0,1.16) {(a) Fine-tuning};
+  \node[small, dim, anchor=base west, inner sep=0pt] at (0,0.76) {the reward model has to find the first mistake};
+  \node[small, dim, anchor=base west, inner sep=0pt] at (0,0.12) {a solution}; \node[head] at (4.05,0.12) {before}; \node[head] at (5.2,0.12) {after};
+  \foreach \n/\words/\before/\after/\first in \judgedLines {
+    \ifnum\first=1 \fill[focus!24] (-0.08,-\n*\rowheight-0.155) rectangle ++(5.68,0.355); \fi
+    \node[written] at (0,-\n*\rowheight-0.06) {\words};
+    \verdict{4.05,-\n*\rowheight+0.02}{\before}
+    \verdict{5.2,-\n*\rowheight+0.02}{\after}
+  }
+  \node[small, dim, anchor=base west, inner sep=0pt] at (0,\resultline-0.08) {first mistake};
+  \node[small, anchor=base, text=\saidBeforeLook] at (4.05,\resultline-0.08) {\saidBefore};
+  \node[small, anchor=base, text=\saidAfterLook] at (5.2,\resultline-0.08) {\saidAfter};
+  \results{0}{first mistakes found}{before}{after}{\prmBefore}{\prmAfter}
+
+  % ---------------------------------------------------------------- (b) the search
+  \node[title] at (6.75,1.16) {(b) Tree search};
+  \node[small, dim, anchor=base west, inner sep=0pt] at (6.75,0.76) {the reward model reads along: go back if a step is wrong};
+  \node[head] at (7.6,0.12) {in one go}; \node[head] at (10.6,0.12) {tree search};
+  \searchPictures
+  \cameout{6.85}{\doneBefore}{\doneBeforeSays}
+  \cameout{10.0}{\doneSearch}{\doneSearchSays}
+  \results{6.75}{new problems solved, same solver}{in one go}{tree search}{\searchBefore}{\searchAfter}
+
+  % ---------------------------------------------------------------- (c) the solver
+  \node[title] at (13.5,1.16) {(c) Post-training};
+  \node[small, dim, anchor=base west, inner sep=0pt] at (13.5,0.76) {the solver learns from the marks of the reward model};
+  \node[small, dim, anchor=base west, inner sep=0pt] at (13.82,0.12) {before}; \node[small, dim, anchor=base west, inner sep=0pt] at (16.72,0.12) {after};
+  \solutionlines{13.6}{\solvedBefore}
+  \solutionlines{16.5}{\solvedAfter}
+  \cameout{13.6}{\doneBefore}{\doneBeforeSays}
+  \cameout{16.5}{\doneAfter}{\doneAfterSays}
+  \results{13.5}{new problems solved, in one go}{before}{after}{\solverBefore}{\solverAfter}
+  \path (0,\resultline-1.95);  % a little room below the bars
+\end{paperfigure}
+\end{document}

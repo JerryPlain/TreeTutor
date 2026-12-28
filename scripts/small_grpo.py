@@ -8,7 +8,7 @@
 The solver, Qwen2.5-0.5B-Instruct, writes eight solutions to each problem. GRPO makes those that score above the average
 of their group more likely and the others less likely. The score is one of four:
 
-    answer   1 if the final answer is right, else 0
+    answer   1 if the final answer is right and stands in its box, else 0
     both     the same, plus up to 1 more for the steps before the first mistake that the reward model finds
     steps    only the points for the steps, to see what happens without the answer
     exact    like both, but with the exact check in place of the reward model: marks that are never wrong
@@ -45,7 +45,8 @@ from small_solver import (
     ask,
     calculates,
     first_mistake,
-    is_correct,
+    is_boxed,
+    is_solved,
     make_sum,
     numbers,
     solve,
@@ -127,7 +128,7 @@ class Reward:
             longest[p] = max(longest.get(p, 0), len(s))
         rows = []
         for p, text, a, s, mistake in zip(problem, texts, answer, steps, self.first_mistakes(problem, steps)):
-            right = is_correct(text, a)
+            right = is_boxed(text, a)
             before = s[:mistake] if mistake is not None and mistake != NO_ERROR else s
             share = progress(p, before, self.out_of, longest[p] if self.out_of == "longest" else max(1, len(s)))
             reward = score(right, mistake, self.kind, share) if s else 0.0
@@ -139,7 +140,7 @@ class Reward:
 
 def measure(texts: list[str], rows: list[dict]) -> dict[str, float]:
     steps = [split(text) for text in texts]
-    right = [is_correct(text, row["answer"]) for text, row in zip(texts, rows)]
+    right = [is_solved(text, row["answer"]) for text, row in zip(texts, rows)]
     whole = [first_mistake(row["problem"], s) == NO_ERROR for row, s in zip(rows, steps)]
     return {
         "right_answer": 100 * sum(right) / len(rows),

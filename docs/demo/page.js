@@ -2,6 +2,8 @@
 export const $ = (id) => document.getElementById(id);
 export const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 export const minus = (text) => String(text).replace(/(^|[^a-z])-/g, "$1−");
+/* A step as the solver has written it, without the marks of LaTeX and Markdown */
+export const plain = (step) => minus(step.replace(/\\boxed\{(.*?)\}/, "$1").replace(/\*\*/g, ""));
 export const thousands = (n) => Math.round(n).toLocaleString("en-US");
 export const make = (tag, name = "", ...inside) => {
   const element = document.createElement(tag);
@@ -9,7 +11,7 @@ export const make = (tag, name = "", ...inside) => {
   element.append(...inside);
   return element;
 };
-export const load = async (name) => (await fetch(new URL(`data/${name}.json?v=3`, import.meta.url))).json();
+export const load = async (name) => (await fetch(new URL(`data/${name}.json?v=4`, import.meta.url))).json();
 
 const TICK = '<path d="M3.6 8.3l3 3.1 5.9-6.7"/>';
 const CROSS = '<path d="M4.4 4.4l7.2 7.2M11.6 4.4l-7.2 7.2"/>';

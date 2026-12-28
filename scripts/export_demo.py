@@ -1,11 +1,12 @@
-"""Write the data of the demo page: real search trees, training examples, and a model before and after fine-tuning.
+"""Write the data of the demo page: the same problems before and after each part, real search trees, the two trainings.
 
-    python scripts/small_experiment.py --out runs/small
     treetutor generate --config configs/generate.yaml --out runs/math --limit 100
-    python scripts/export_demo.py --small runs/small --trees runs/math/trees/a.json runs/math/trees/b.json
-    python scripts/export_demo.py --solvers runs/sums12 runs/sums20  # what small_solver.py and small_grpo.py have left
+    python scripts/export_demo.py --trees runs/math/trees/a.json runs/math/trees/b.json
+    python scripts/export_demo.py --solvers runs/sums12 runs/sums20
 
-Nothing is picked or polished on the way: the page shows every test solution, and the trees as the search has left them.
+A folder of ``--solvers`` holds what the small run has left: ``prm`` from small_solver.py, ``answer_0``, ``both_0`` and so
+on from small_grpo.py, and ``search`` from small_search.py. Nothing is polished on the way: the page shows the trees as the
+search has left them, and test problems as they follow each other.
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from collections import Counter
 from pathlib import Path
 
 from treetutor.dataset import tree_samples, usable_steps
+from treetutor.problems import file_name
 from treetutor.processbench import NO_ERROR
 from treetutor.tree import Tree
 
@@ -27,41 +29,22 @@ def read_lines(file: Path) -> list[dict]:
     return [json.loads(line) for line in file.read_text(encoding="utf-8").splitlines()]
 
 
-def judgements(small: Path) -> dict:
-    """Every test solution with its first wrong step (-1: none), and what the model said before and after."""
-    before, after = read_lines(small / "before.jsonl"), read_lines(small / "after.jsonl")
-    return {
-        "solutions": [
-            {
-                "problem": old["problem"],
-                "steps": [step.split("\n", 1)[1] for step in old["steps"]],
-                "truth": old["label"],
-                "before": {"found": old["prediction"], "answers": old["answers"]},
-                "after": {"found": new["prediction"], "answers": new["answers"]},
-            }
-            for old, new in zip(before, after, strict=True)
-        ]
-    }
-
-
-def training(small: Path, shown: int) -> dict:
-    report = json.loads((small / "report.json").read_text())
-    trees = [json.loads(file.read_text()) for file in sorted((small / "trees").glob("*.json"))]
-    samples = read_lines(small / "data" / "tree_train.jsonl")
-    examples = [
-        {"question": sample["messages"][1]["content"], "answer": sample["messages"][2]["content"]}
-        for sample in random.Random(0).sample(samples, shown)
-    ]
+def training(folder: Path, shown: int) -> dict:
+    """How the reward model has learned: the counts from the problems to the examples, some of the examples, the loss."""
+    report = json.loads((folder / "report.json").read_text())
+    counts = json.loads((folder / "data" / "tree_stats.json").read_text())
+    trees = [json.loads(file.read_text()) for file in sorted((folder / "trees").glob("*.json"))]
+    samples = read_lines(folder / "data" / "tree_train.jsonl")
+    chosen = random.Random(0).sample(samples, shown)
+    loss = report["loss"]
     return {
         "problems": len(trees),
         "steps": sum(len(tree["nodes"]) - 1 for tree in trees),
-        "labels": report["labels"],
+        "labels": {"right": counts["(steps) labelled correct"], "wrong": counts["(steps) labelled incorrect"]},
         "examples_total": len(samples),
-        "examples": examples,
-        "loss": report["loss"],
-        "epochs": report["epochs"],
-        "minutes": report["minutes"],
-        "scores": report["scores"],
+        "examples": [{"question": s["messages"][1]["content"], "answer": s["messages"][2]["content"]} for s in chosen],
+        "loss": [round(sum(part) / len(part), 4) for part in (loss[k : k + 9] for k in range(0, len(loss), 9))],
+        "epochs": report.get("epochs", 2),
     }
 
 
@@ -100,10 +83,119 @@ MISTAKES = ("none", "stops", "number", "calculation")
 
 def goes_wrong(row: dict) -> str:
     """The first mistake of a solution. Who writes no answer at all has stopped too early, too."""
-    from small_solver import is_correct, mistake, split
+    from small_solver import is_solved, mistake, split
 
     kind = mistake(row["problem"], split(row["solution"]))[1]
-    return "stops" if kind == "none" and not is_correct(row["solution"], row["answer"]) else kind
+    return "stops" if kind == "none" and not is_solved(row["solution"], row["answer"]) else kind
+
+
+def solved(file: Path) -> float:
+    """The share of right answers in a file with solutions of the solver."""
+    from small_solver import is_solved
+
+    rows = read_lines(file)
+    return round(100 * sum(is_solved(row["solution"], row["answer"]) for row in rows) / len(rows), 1)
+
+
+def searched(file: Path) -> dict:
+    """A new problem, solved with the reward model as the guide: every step, and the way to the solution."""
+    from small_search import is_right, solution
+
+    tree = Tree.load(file)
+    end = solution(tree)
+    return {
+        "steps": [[node.parent - 1, int(node.verdict > 0), node.work] for node in tree.nodes[1:]],
+        "path": [node.id - 1 for node in tree.path(end)] if end else [],  # empty: the first answer stays
+        "right": int(is_right(tree, end)),
+    }
+
+
+def passes_with_sums(folder: Path) -> int:
+    """How many of the solutions that pass the check do any sums at all? The others are only words."""
+    from small_search import solution
+    from small_solver import additions
+
+    trees = map(Tree.load, folder.glob("*.json"))
+    return sum(additions([node.work for node in tree.path(end)]) > 0 for tree in trees if (end := solution(tree)))
+
+
+def goes_back(search: dict) -> bool:
+    """Has the search tried another way somewhere after the first step, and found the answer there?"""
+    parents = [parent for parent, _, _ in search["steps"]]
+    return any(parents.count(parents[step]) > 1 for step in search["path"][1:])
+
+
+def typical(results: list[list[bool]], length: int) -> int:
+    """Where to cut out so many neighbours that their results are as close as possible to those of all."""
+
+    def shares(part: list[list[bool]]) -> list[float]:
+        return [sum(column) / len(part) for column in zip(*part)]
+
+    whole = shares(results)
+    return min(
+        range(len(results) - length + 1),
+        key=lambda i: sum(abs(a - b) for a, b in zip(shares(results[i : i + length]), whole)),
+    )
+
+
+def before_and_after(folder: Path, shown: int = 12) -> dict:
+    """The same new problems before and after each part: the reward model, the search that it guides, and the solver.
+
+    The page shows a typical part of them, as they follow each other, and opens at one where every part matters.
+    """
+    from small_solver import first_mistake, is_solved, split
+
+    prm = json.loads((folder / "prm" / "report.json").read_text())
+    search = json.loads((folder / "search" / "report.json").read_text())
+    runs = [run.parent for run in sorted(folder.glob("work_both_*/log.json"))]  # points for the answer and for progress
+    last = [sorted(run.glob("solutions_*.jsonl"))[-1] for run in runs]
+    first = folder / "answer_0" / "solutions_0000.jsonl"
+    written = {"before": read_lines(first), "after": read_lines(last[0])}
+    marks = {when: read_lines(folder / "search" / f"marks_{when}.jsonl") for when in ("before", "after")}
+    rows = []
+    for number, start in enumerate(written["before"]):
+        text, answer = start["problem"], start["answer"]
+        row = {"problem": text.removeprefix("Compute ").rstrip("."), "answer": answer}
+        for when, solutions in written.items():
+            assert solutions[number]["problem"] == marks[when][number]["problem"] == text
+            steps = split(solutions[number]["solution"])
+            right = is_solved(solutions[number]["solution"], answer)
+            row[when] = {"steps": steps, "wrong": first_mistake(text, steps), "right": int(right)}
+        row["said"] = {when: judged[number]["prediction"] for when, judged in marks.items()}
+        row["search"] = searched(folder / "search" / "with" / file_name(f"sums/test/{number}"))
+        rows.append(row)
+    kinds = ("before", "search", "after")
+    results = [[row[k]["right"] for k in kinds] + [row["said"]["after"] == row["before"]["wrong"]] for row in rows]
+    start = typical(results, shown)
+    problems = rows[start : start + shown]
+
+    def worth(row: dict) -> int:
+        """Does every part make a difference to this problem, and does the search go back in it?"""
+        marked = row["said"]["before"] != row["before"]["wrong"] == row["said"]["after"]
+        differs = marked and not row["before"]["right"] and row["search"]["right"] and row["after"]["right"]
+        return differs + (differs and goes_back(row["search"]))
+
+    alone = solved(first)
+    return {
+        "first": max(range(shown), key=lambda i: (worth(problems[i]), -i)),
+        "start": start,
+        "problems": problems,
+        "all": {
+            "prm": {when: round(prm[when]["first_mistake_found"], 1) for when in ("before", "after")},
+            "search": {"before": alone, "after": round(search["with"]["solved"], 1)},
+            "solver": {"before": alone, "after": round(sum(map(solved, last)) / len(last), 1)},
+        },
+        "searched": {
+            "steps": round(search["with"]["steps_written"], 1),
+            "passed": search["with"]["passed_the_check"],
+            "right": search["with"]["passed_and_right"],
+            "sums": passes_with_sums(folder / "search" / "with"),
+            "from_scratch": round(search["without"]["solved"], 1),
+            "steps_from_scratch": round(search["without"]["steps_written"], 1),
+        },
+        "wrong_solutions": prm["after"]["with_a_mistake"],
+        "trainings": len(runs),
+    }
 
 
 def post_training(folder: Path, shown: int = 30) -> dict:
@@ -113,7 +205,7 @@ def post_training(folder: Path, shown: int = 30) -> dict:
     first run with each reward also which of the test problems it solves, and its solutions to the first of them, with
     the place of the first mistake.
     """
-    from small_solver import additions, first_mistake, is_correct, mistake, numbers, split
+    from small_solver import additions, first_mistake, is_solved, mistake, numbers, split
 
     prm = json.loads((folder / "prm" / "report.json").read_text())
     counts = json.loads((folder / "prm" / "data" / "tree_stats.json").read_text())
@@ -147,7 +239,7 @@ def post_training(folder: Path, shown: int = 30) -> dict:
         updates = [test["update"] for test in tests[0]]
         assert data.setdefault("updates", updates) == updates, folders[0]
         assert all([test["update"] for test in run] == updates for run in tests), kind
-        data["runs"][kind] = [[round(test["right_answer"], 1) for test in run] for run in tests]
+        data["runs"][kind] = [[solved(run / f"solutions_{update:04d}.jsonl") for update in updates] for run in folders]
         data["lines"][kind] = [
             round(sum(run[i]["steps_written"] for run in tests) / len(tests), 1) for i in range(len(updates))
         ]
@@ -160,7 +252,7 @@ def post_training(folder: Path, shown: int = 30) -> dict:
         for update in updates:
             rows = read_lines(folders[0] / f"solutions_{update:04d}.jsonl")
             data["problems"] = [[row["problem"], row["answer"]] for row in rows[:shown]]
-            right = [int(is_correct(row["solution"], row["answer"])) for row in rows]
+            right = [int(is_solved(row["solution"], row["answer"])) for row in rows]
             data["solved"][kind].append("".join(map(str, right)))
             steps = [split(row["solution"]) for row in rows[:shown]]
             data["solutions"][kind].append(
@@ -173,31 +265,35 @@ def post_training(folder: Path, shown: int = 30) -> dict:
             data["groups"].append({"problem": row["problem"], "solutions": []})
         truth = first_mistake(row["problem"], row["steps"])
         before = row["steps"] if row["mistake"] in (None, NO_ERROR) else row["steps"][: row["mistake"]]
-        done = [additions(before), len(numbers(row["problem"])) - 1]  # so many of the additions that it takes
+        terms = numbers(row["problem"].removeprefix("Compute"))
+        done = [additions(before), len(terms) - 1]  # so many of the additions that it takes
+        # the point for the answer is only for one that stands in its box
+        bare = not row["right"] and is_solved("\n".join(row["steps"]), str(sum(terms)))
         data["groups"][-1]["solutions"].append(
-            {key: row[key] for key in ("steps", "right", "mistake", "reward")} | {"truth": truth, "done": done}
+            {key: row[key] for key in ("steps", "right", "mistake", "reward")}
+            | {"truth": truth, "done": done}
+            | ({"bare": 1} if bare else {})
         )
     return data
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--small", type=Path, help="a folder of small_experiment.py")
     parser.add_argument("--trees", type=Path, nargs="+", help="tree files of the search")
-    parser.add_argument("--solvers", type=Path, nargs="+", metavar="FOLDER",
-                        help="one folder per length, with prm from small_solver.py and answer_0, both_0, ... from small_grpo.py")  # fmt: skip
+    parser.add_argument(
+        "--solvers", type=Path, nargs="+", metavar="FOLDER", help="the small run, one folder per length"
+    )
     parser.add_argument("--examples", type=int, default=40, help="training examples to show")
     parser.add_argument("--out", type=Path, default=ROOT / "docs" / "demo" / "data")
     args = parser.parse_args()
     parts = {}
-    if args.small:
-        parts["judgements"] = judgements(args.small)
-        parts["training"] = training(args.small, args.examples)
     if args.trees:
         parts["trees"] = [real_tree(file) for file in args.trees]
     if args.solvers:
-        runs = map(post_training, args.solvers)
+        runs = list(map(post_training, args.solvers))
         parts["solver"] = {str(run["numbers"]): run for run in runs}
+        parts["training"] = training(args.solvers[0] / "prm", args.examples)
+        parts["parts"] = {str(run["numbers"]): before_and_after(folder) for run, folder in zip(runs, args.solvers)}
     args.out.mkdir(parents=True, exist_ok=True)
     for name, data in parts.items():
         file = args.out / f"{name}.json"

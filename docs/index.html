@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>TreeTutor: Tree-Guided Process Reward Modeling and Post-Training for Step-Level Reasoning</title>
-    <meta name="description" content="A tree search writes and labels training data, a process reward model learns from it to find the first wrong step, and GRPO trains the solver. See the data, both trainings, and what each reward teaches." />
+    <meta name="description" content="A tree search writes and labels training data, a process reward model learns from it to find the first wrong step, and GRPO trains the solver. Pick a problem and compare: before and after the fine-tuning, the tree search and the post-training." />
     <meta property="og:title" content="TreeTutor: Tree-Guided Process Reward Modeling and Post-Training for Step-Level Reasoning" />
     <meta property="og:description" content="A tree search writes and labels training data, a process reward model learns from it to find the first wrong step, and GRPO trains the solver." />
     <meta property="og:image" content="https://jerryplain.github.io/TreeTutor/assets/film.png" />
@@ -15,7 +15,21 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" integrity="sha384-5TcZemv2l/9On385z///+d7MSYlvIEw9FuZTIdZ14vJLqWphw7e7ZPuOiCHJcFCP" crossorigin="anonymous" />
     <link rel="stylesheet" href="demo/showcase.css?v=d87dbe57ab" />
-    <link rel="stylesheet" href="demo/demo.css?v=4" />
+    <link rel="stylesheet" href="demo/demo.css?v=5" />
+    <script type="importmap">
+      {
+        "imports": {
+          "./demo/compare.js": "./demo/compare.js?v=5",
+          "./demo/forest.js": "./demo/forest.js?v=5",
+          "./demo/inside.js": "./demo/inside.js?v=5",
+          "./demo/mcts.js": "./demo/mcts.js?v=5",
+          "./demo/page.js": "./demo/page.js?v=5",
+          "./demo/solver.js": "./demo/solver.js?v=5",
+          "./demo/training.js": "./demo/training.js?v=5",
+          "./demo/trees.js": "./demo/trees.js?v=5"
+        }
+      }
+    </script>
   </head>
   <body>
     <div class="wrap">
@@ -43,52 +57,80 @@
             </div>
             <div>
               <dt>Goal</dt>
-              <dd>Train a process reward model (PRM) that <b>finds the first wrong step</b>, with examples that a tree search writes and labels by itself. Then use it to teach the model that solves the problems.</dd>
+              <dd>Train a process reward model (PRM) that <b>finds the first wrong step</b>, from examples that a tree search writes and checks by itself. Then let it teach the model that solves the problems.</dd>
             </div>
             <div>
               <dt>Outcome</dt>
-              <dd>The whole way, run on a small scale. The reward model finds <b>73 % of the first mistakes</b> instead of 24 %, and the solver gets <b>91 % of new sums right</b> instead of 36 %. It also shows <a href="#solver">which points for steps teach it tricks</a>, and what they should count instead.</dd>
+              <dd>The whole way, run on a small scale. The reward model finds <b>73 % of the first mistakes</b> instead of 24 %, and the solver gets <b>91 % of new problems right</b> instead of 43 %. <a href="#compare">Pick a problem</a> and see it for yourself.</dd>
             </div>
           </dl>
         </div>
+
+        <section class="part" id="compare">
+          <h2>Pick a problem and compare</h2>
+          <p class="part__line">The reward model learns to find the first mistake. It has two uses: to guide a tree search, or to train the solver. Choose a problem and see what changes. The bars count all 300 new problems.</p>
+          <div class="pick">
+            <div class="seg" id="cmpLength" role="group" aria-label="How many numbers a problem adds up"></div>
+            <div class="pick__row">
+              <button type="button" class="pick__go" id="cmpBack" aria-label="The problem before"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg></button>
+              <div class="pick__all" id="cmpPick" role="group" aria-label="Problem"></div>
+              <button type="button" class="pick__go" id="cmpNext" aria-label="The next problem"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg></button>
+            </div>
+          </div>
+          <p class="pick__problem"><b id="cmpProblem"></b> <span>= <span id="cmpAnswer"></span></span></p>
+          <div class="cmp" id="cmp">
+            <article class="cmp__part cmp__part--judged">
+              <header><h3>Fine-tuning</h3><p>The reward model reads a solution and has to point at the first mistake.</p></header>
+              <div class="cmp__head"><h4>A solution</h4><h4>Before</h4><h4>After</h4></div>
+              <ol class="cmp__lines" id="cmpMarks"></ol>
+              <div class="cmp__foot"><span>First mistake</span><p id="cmpMarks_before"></p><p id="cmpMarks_after"></p></div>
+              <div class="cmp__all" data-total="prm">
+                <h4>First mistakes found</h4>
+                <p class="is-before"><em>Before</em><i></i><b></b></p>
+                <p><em>After</em><i></i><b></b></p>
+                <small id="cmpWhyPrm"></small>
+              </div>
+            </article>
+            <article class="cmp__part cmp__part--grown">
+              <header><h3>Tree search <span>MCTS</span></h3><p>The same solver, but the reward model reads along. Where it finds a mistake, the search goes back and tries other next steps.</p></header>
+              <div class="cmp__head"><h4>In one go</h4><h4>Tree search</h4></div>
+              <div class="cmp__body"><div class="cmp__tree" id="cmpAlone"></div><div class="cmp__tree" id="cmpTree"></div><p class="cmp__tip" id="cmpTip" hidden></p></div>
+              <div class="cmp__foot"><p id="cmpAloneSays"></p><p id="cmpTreeSays"></p></div>
+              <div class="cmp__all" data-total="search">
+                <h4>New problems solved</h4>
+                <p class="is-before"><em>In one go</em><i></i><b></b></p>
+                <p><em>Tree search</em><i></i><b></b></p>
+                <small id="cmpWhySearch"></small>
+              </div>
+            </article>
+            <article class="cmp__part">
+              <header><h3>Post-training <span>GRPO</span></h3><p>The solver practises, and the reward model marks its solutions. Then it solves the problem in one go.</p></header>
+              <div class="cmp__head"><h4>Before</h4><h4>After</h4></div>
+              <div class="cmp__body"><ol class="cmp__lines" id="cmpBefore"></ol><ol class="cmp__lines" id="cmpAfter"></ol></div>
+              <div class="cmp__foot"><p id="cmpBeforeSays"></p><p id="cmpAfterSays"></p></div>
+              <div class="cmp__all" data-total="solver">
+                <h4>New problems solved</h4>
+                <p class="is-before"><em>Before</em><i></i><b></b></p>
+                <p><em>After</em><i></i><b></b></p>
+                <small id="cmpWhySolver"></small>
+              </div>
+            </article>
+          </div>
+          <p class="fine" id="cmpFine"></p>
+        </section>
 
         <section class="part" id="video">
           <h2>The project, explained</h2>
           <p class="part__line">What the problem is, how it is solved, and what comes out of it. With a voice, and with captions.</p>
           <div class="told">
-            <video controls playsinline preload="none" width="1920" height="1080" poster="assets/explained.jpg?v=1b157e58" src="assets/explained.mp4?v=1b157e58"></video>
+            <video controls playsinline preload="none" width="1920" height="1080" poster="assets/explained.jpg?v=f565c153" src="assets/explained.mp4?v=f565c153"></video>
             <button type="button" aria-label="Play the video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i></button>
           </div>
         </section>
 
-        <section class="part" id="judge">
-          <h2>Can you find the first mistake?</h2>
-          <p class="part__line">This is the task that the model has to learn. Click the first step that is wrong. Then see what the model said to the same solution, before and after its fine-tuning.</p>
-          <div class="spot" id="spot">
-            <div class="spot__sheet">
-              <p class="spot__problem"><span>Compute</span> <b id="spotProblem"></b></p>
-              <div class="spot__head" aria-hidden="true"><span>Step</span><span>Before</span><span>After</span></div>
-              <ol class="spot__rows" id="spotRows"></ol>
-              <p class="spot__truth" id="spotTruth" aria-live="polite"></p>
-              <div class="keys">
-                <button type="button" class="btn" id="spotNone">There is no mistake</button>
-                <button type="button" class="btn" id="spotNext">Next solution</button>
-              </div>
-            </div>
-            <div class="spot__all">
-              <div class="dots">
-                <div><p><em>Before</em><b class="other"></b> of 200 right</p><div class="dots__grid" id="dotsBefore" role="img"></div></div>
-                <div><p><em>After</em><b class="ours"></b> of 200 right</p><div class="dots__grid" id="dotsAfter" role="img"></div></div>
-              </div>
-              <p class="fine">Each dot is one new solution that the model had never seen. The upper half has a mistake somewhere, the lower half has none. A verdict is right only if it names exactly the first wrong step, or says that there is none. Before, the model called the very first step wrong in 180 of the 200, so most of its hits were luck. Click a dot to open it.</p>
-              <div class="spot__quotes" id="spotQuotes" aria-live="polite"></div>
-            </div>
-          </div>
-        </section>
-
         <section class="part" id="data">
-          <h2>Where the training data comes from</h2>
-          <p class="part__line">One language model solves the same problem in many ways, as a tree. Every step is checked twice: SymPy recalculates it, and a second model judges it. These are real trees from the pipeline, written by Qwen2.5-7B and judged by Qwen2.5-14B. Click a step to see its checks and what becomes of it.</p>
+          <h2>1. The tree search writes the training data</h2>
+          <p class="part__line">One model solves the same problem in many ways, as a tree. A calculator and a second model check every step. These are real trees, written by Qwen2.5-7B and judged by Qwen2.5-14B. Click a step to see its checks.</p>
           <div class="keys keys--top">
             <div class="seg" id="treePick" role="group" aria-label="Problem"></div>
             <button type="button" class="btn" id="treeAgain">Grow it again</button>
@@ -102,7 +144,7 @@
             </div>
             <aside class="sheet" id="treeSheet" aria-live="polite"></aside>
           </div>
-          <h3 class="part__sub">A step becomes an example only if the verdicts and the final answer agree</h3>
+          <h3 class="part__sub">A step becomes an example only if the checks and the final answer agree</h3>
           <div class="cases">
             <article><h4>Right answer, every step right</h4><svg data-case="1111" data-answer="1" data-kept="4"></svg><p><b class="ours">Every step is used</b> as an example of a right one.</p></article>
             <article><h4>Wrong answer, a mistake found</h4><svg data-case="1101" data-answer="0" data-kept="3"></svg><p><b class="ours">Used up to the first mistake.</b> What follows builds on it.</p></article>
@@ -112,11 +154,11 @@
         </section>
 
         <section class="part" id="training">
-          <h2>From the data to a better judge</h2>
-          <p class="part__line">The before and after above come from this experiment. It is small on purpose and takes a few minutes on one GPU. The problems are sums, a toy solver writes the steps and slips now and then, and the model that learns is Qwen2.5-0.5B.</p>
+          <h2>2. The reward model learns to find the mistake</h2>
+          <p class="part__line">This is the run behind the numbers above. The problems are sums of 12 numbers, and the solver and the reward model are both Qwen2.5-0.5B. The fine-tuning takes a few minutes on one GPU.</p>
           <ol class="flow">
             <li><b id="tProblems"></b><span>problems</span></li>
-            <li><b id="tSteps"></b><span>steps written and checked by the search</span></li>
+            <li><b id="tSteps"></b><span>steps written and checked in the trees</span></li>
             <li><b id="tLabelled"></b><span>steps with a label that can be trusted</span></li>
             <li><b id="tExamples"></b><span>examples to learn from, half of them mistakes</span></li>
           </ol>
@@ -135,8 +177,8 @@
               <svg id="curve" class="curve" role="img" aria-label="The loss falls quickly while the model learns"></svg>
             </figure>
           </div>
-          <h3 class="part__sub">The same at full size, as published</h3>
-          <p class="part__line">TreeTutor follows the method of the GroundedPRM paper. There, a model with 7 billion parameters learns from 40,000 such examples and is tested on ProcessBench: competition problems, and again the question is which step is the first wrong one.</p>
+          <h3 class="part__sub">At full size, as published</h3>
+          <p class="part__line">TreeTutor follows the method of the GroundedPRM paper. There, a model with 7 billion parameters learns from 40,000 such examples. Its test is ProcessBench: in solutions to competition problems, find the first wrong step.</p>
           <div class="duels">
             <div class="duel"><h3>Before and after <span>average F1 on ProcessBench</span></h3><p class="ours" style="--v: 79.4"><b>39.7</b><em>after fine-tuning on searched examples</em><i></i></p><p class="other" style="--v: 65.2"><b>32.6</b><em>the same model before</em><i></i></p></div>
             <div class="duel"><h3>Searched, or labelled by human annotators <span>40,000 examples</span></h3><p class="ours" style="--v: 79.4"><b>39.7</b><em>tree search and checks</em><i></i></p><p class="other" style="--v: 78"><b>39.0</b><em>human annotation (PRM800K)</em><i></i></p></div>
@@ -146,8 +188,8 @@
         </section>
 
         <section class="part" id="solver">
-          <h2>Then it teaches the solver</h2>
-          <p class="part__line">A model that finds mistakes is a means to an end: a model that makes fewer of them. So now the reward model stays as it is, and the solver learns from it, by reinforcement learning (GRPO). The solver writes eight solutions to one problem, and each gets a reward. What is better than the average of the eight will be written more often, what is worse less often. These are the real solutions of the first update.</p>
+          <h2>3. The solver learns from the reward model</h2>
+          <p class="part__line">The solver writes eight solutions to one problem, and each gets a reward. What is better than the average of the eight will be written more often, what is worse less often. That is GRPO, a kind of reinforcement learning. These are the real solutions of the first update.</p>
           <div class="keys keys--top">
             <div class="seg" id="lengthPick" role="group" aria-label="How many numbers a problem adds up"></div>
             <div class="seg" id="rewardPick" role="group" aria-label="What the reward looks at"></div>
@@ -164,8 +206,8 @@
           </div>
           <p class="fine">Reward: 1 point for a right answer, and up to 1 more for the steps before the first mistake that the reward model finds. Blue: a step that the reward model calls right. Red: the first one that it calls wrong. Click a solution to read it.</p>
 
-          <h3 class="part__sub" id="learnedTitle">Does the solver get better?</h3>
-          <p class="part__line">Yes, a lot, and the right answer alone is already a good teacher. Points for the steps are easy to get wrong: they have to count real progress, and the mistakes have to be found. Choose a line to see what the solver learns from it, and slide back to 20 updates to see it look for the easy way.</p>
+          <h3 class="part__sub" id="learnedTitle">What should the solver get points for?</h3>
+          <p class="part__line">The right answer alone is already a good teacher. Points for the steps are easy to get wrong: they have to count real progress, and the mistakes have to be found. Choose a line to compare. With “+ share of right steps” and the slider at 20 updates, you can watch the solver take the easy way out.</p>
           <div class="learned">
             <figure>
               <figcaption>New problems solved, in per cent</figcaption>
@@ -192,8 +234,8 @@
         </section>
 
         <section class="part" id="search">
-          <h2>How the search decides where to go on</h2>
-          <p class="part__line">The search cannot try everything. In every round it picks one step to go on from, and there are two good reasons to pick a step: it has gone well from there so far, or it has hardly been tried. Each candidate gets a bar made of both. The longest bar wins.</p>
+          <h2>A closer look: where does the search go on?</h2>
+          <p class="part__line">It cannot try everything. A step is worth going on from if it has gone well from there so far, or if it has hardly been tried. Each candidate gets a bar made of both, and the longest bar wins.</p>
           <div class="lab where">
             <div>
               <div class="stage lab__stage"><canvas id="whereTree" role="img" aria-label="A small search tree. The gold path leads to the step where the next round goes on."></canvas></div>
@@ -219,7 +261,7 @@
           <h3 class="part__sub">Three more settings</h3>
           <div class="dials">
             <figure>
-              <figcaption>How many next steps does it try at one place? <i>K</i></figcaption>
+              <figcaption>How many next steps at one place? <i>K</i></figcaption>
               <div class="stage"><canvas id="dialK" aria-hidden="true"></canvas></div>
               <label class="slide"><span>Next steps</span><output id="outK"></output><input type="range" id="inK" min="1" max="5" step="1" value="3" /></label>
               <p id="saysK" aria-live="polite"></p>
@@ -248,7 +290,7 @@
             <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/src/treetutor/verify.py">Judge</a></dt><dd>A second model reads the step and the report, and gives a reason and a verdict.</dd></div>
             <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/src/treetutor/dataset.py">Label rule and data</a></dt><dd>From trees to balanced examples, without any problem that also appears in the test sets.</dd></div>
             <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/src/treetutor/prm800k.py">Human labels</a></dt><dd>PRM800K in exactly the same form, to compare with.</dd></div>
-            <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/configs/train.yaml">Training</a></dt><dd>The settings to fine-tune a 7B model, and <a href="https://github.com/JerryPlain/TreeTutor/blob/main/scripts/small_experiment.py">the small experiment</a> of this page in one file.</dd></div>
+            <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/configs/train.yaml">Training</a></dt><dd>The settings to fine-tune a 7B model, and <a href="https://github.com/JerryPlain/TreeTutor/blob/main/scripts/small_solver.py">the small run</a> of this page.</dd></div>
             <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/src/treetutor/processbench.py">Test</a></dt><dd>ProcessBench: find the first wrong step in solutions of other models.</dd></div>
           </dl>
         </section>
@@ -293,7 +335,7 @@
     </div>
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js" integrity="sha384-cMkvdD8LoxVzGF/RPUKAcvmm49FQ0oxwDF3BGKtDXcEc+T1b2N+teh/OJfpU0jr6" crossorigin="anonymous"></script>
     <script defer id="katex" src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js" integrity="sha384-hCXGrW6PitJEwbkoStFjeJxv+fSOOQKOPbJxSfM6G5sWZjAyWhXiTIIAmQqnlLlh" crossorigin="anonymous"></script>
-    <script type="module" src="demo/app.js?v=4"></script>
+    <script type="module" src="demo/app.js?v=5"></script>
     <script type="module" src="demo/told.js?v=1"></script>
   </body>
 </html>

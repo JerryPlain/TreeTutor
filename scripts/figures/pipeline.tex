@@ -1,6 +1,5 @@
-% The method in one figure, in plain words: docs/assets/pipeline. Built by draw_figures.py, which writes results.tex.
+% The method in one figure, in plain words: docs/assets/pipeline. Built by draw_figures.py.
 \input{style}
-\input{results}
 
 % One of the four moves of the search. #1 x of the root, #2 how much of the tree there is (1 to 4)
 \newcommand{\searchtree}[2]{%
@@ -37,15 +36,6 @@
   \foreach \mark [count=\i from 0] in \marklist \coordinate (#4\i) at ($(#1,#2)+(0.42*\i,0)$);
   \draw[edge] (#40) -- (#43);
   \foreach \mark [count=\i from 0] in \marklist {\csname\mark\endcsname{#4\i}}}
-
-% Bars below each other. #1 left, #2 how long 100 is, #3 where the first one is, #4 label/value/what is shown/colour, ...
-\newcommand{\bars}[4]{%
-  \foreach \name/\value/\shown/\colour [count=\n from 0] in {#4} {
-    \pgfmathsetmacro{\len}{#2*\value/100}
-    \node[tiny text, anchor=base east] at (#1-0.08,#3+0.05-0.32*\n) {\name};
-    \fill[\colour] (#1,#3-0.32*\n) rectangle ++(\len,0.22);
-    \node[tiny text, anchor=base west] at (#1+\len+0.05,#3+0.05-0.32*\n) {\shown};
-  }}
 
 \begin{document}
 \begin{paperfigure}
@@ -141,27 +131,6 @@
   \draw[flow, draw=focus, line width=0.9pt] (12.1,0.98) |- node[small, pos=0.72, fill=white, text=focus, inner sep=3pt] {GRPO update: raise $\sum A\,\log\pi(\mathrm{solution})$, \ $A=(r-\bar r)/\mathrm{std}(r)$} (1.2,0.3) -- (solver);
   \draw[flow] (reward.west) -- node[small, above, yshift=1pt, align=center] {judges\\every step} node[tiny text, dim, below, yshift=-1.5pt, align=center] {with a\\calculator} (12.75,1.98);
   \draw[flow, dash pattern=on 2.2pt off 1.8pt, draw=soft] (8.9,3.75) -- node[small, dim, right, xshift=1pt, align=left] {\textbf{next round} (future work):\\the better solver writes new trees} (8.9,5.0);
-  \end{scope}
-
-  % ---------------------------------------------------------------- (f) comparisons
-  \begin{scope}[yshift=-9mm]
-    \node[title] at (0,0) {(f) What is compared with what};
-    \draw[line width=0.4pt, line] (0,-0.17) -- (19.1,-0.17);
-    \foreach \x/\ask/\unit in {
-      0/Is a tree search worth it?/safe labels per 100 written steps,
-      4.75/Does the PRM learn?/first mistakes found (\%),
-      9.35/Which reward teaches the solver best?/right answers to new problems (\%),
-      15.35/As good as human labels?/F1 on ProcessBench{,} from the paper} {
-      \node[small, anchor=base west] at (\x,-0.5) {\textbf{\ask}};
-      \node[tiny text, dim, anchor=base west] at (\x,-0.79) {\unit};
-    }
-    \bars{1.6}{4.1}{-1.2}{tree search/51.3/51/correct, separate tries/44.5/45/line, breadth first/38.4/38/line, random/31.7/32/line}
-    \bars{6.7}{1.75}{-1.2}{12 numbers{,} before/\foundBeforeEasy/\foundBeforeEasy/line, after/\foundAfterEasy/\foundAfterEasy/correct}
-    \bars{6.7}{1.75}{-1.96}{20 numbers{,} before/\foundBeforeHard/\foundBeforeHard/line, after/\foundAfterHard/\foundAfterHard/correct}
-    \node[tiny text, dim, anchor=base west] at (11.62,-1.07) {12 numbers}; \node[tiny text, dim, anchor=base west] at (13.42,-1.07) {20 numbers};
-    \bars{11.62}{1.3}{-1.42}{before the training/\rightStartEasy/\rightStartEasy/line, answer only/\rightAnswerEasy/\rightAnswerEasy/correct, + share of right steps/\rightBothEasy/\rightBothEasy/mistake, + progress{,} PRM + calculator/\rightWorkBothEasy/\rightWorkBothEasy/correct, + progress{,} exact check/\rightWorkExactEasy/\rightWorkExactEasy/correct}
-    \bars{13.42}{1.3}{-1.42}{/\rightStartHard/\rightStartHard/line, /\rightAnswerHard/\rightAnswerHard/correct, /\rightBothHard/\rightBothHard/mistake, /\rightWorkBothHard/\rightWorkBothHard/correct, /\rightWorkExactHard/\rightWorkExactHard/correct}
-    \bars{16.75}{4.1}{-1.2}{tree search/39.7/39.7/correct, human labels/39.0/39.0/line}
   \end{scope}
 \end{paperfigure}
 \end{document}

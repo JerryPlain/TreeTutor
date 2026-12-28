@@ -1,14 +1,15 @@
 """Set the paper figures of the README with LaTeX, as PDF and PNG in docs/assets.
 
-``pipeline.tex`` and ``post_training.tex`` take their numbers from docs/demo/data/solver.json, which export_demo.py has
-written from the runs; the numbers in ``reported.tex`` are those of the paper. Needs ``pdflatex`` with TikZ, and PyMuPDF
-for the PNG.
+``compare.tex`` and ``post_training.tex`` take their numbers from docs/demo/data, which export_demo.py has written from the
+runs. Those in ``reported.tex`` are from the paper, and ``pipeline.tex`` is only a drawing. Needs ``pdflatex`` with TikZ,
+and PyMuPDF for the PNG.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -83,9 +84,97 @@ def results() -> str:
     return "".join(f"\\newcommand{{\\{name}}}{{{value}}}\n" for name, value in macros.items())
 
 
+def tex(words: str) -> str:
+    """A step as the solver has written it, for LaTeX."""
+    words = re.sub(r"\\boxed\{(.*?)\}", r"\1", words).replace("**", "")
+    return "".join(
+        f"${part}$" if re.fullmatch(r"[-\d+= ]*\d[-\d+= ]*", part) else part
+        for part in re.split(r"(-?\d[-\d+= ]*\d|\d)", words)
+    )
+
+
+def tree_picture(tree: dict, middle: float, width: float, row: float) -> str:
+    """The steps [parent, right, wrong or open] as a drawing. The way to the answer is thick, with a mark at its end."""
+    steps, path = tree["steps"], tree["path"]
+    below: dict[int, list[int]] = {}
+    for i, (parent, _) in enumerate(steps):
+        below.setdefault(parent, []).append(i)
+    across, down, ends = {}, {}, 0
+
+    def put(i: int, depth: int) -> None:
+        nonlocal ends
+        down[i] = depth
+        for k in below.get(i, []):
+            put(k, depth + 1)
+        if i in below:
+            across[i] = (across[below[i][0]] + across[below[i][-1]]) / 2
+        else:
+            across[i], ends = ends, ends + 1
+
+    put(-1, 0)
+    gap = min(0.42, width / max(1, ends - 1))
+    down[-1] = 0.45  # the problem stands a little closer to the first step than the steps to each other
+    place = {i: f"({middle + (across[i] - (ends - 1) / 2) * gap:.3f},{0.02 - down[i] * row:.3f})" for i in across}
+    colour = {"right": "correct", "wrong": "mistake", "open": "line"}
+    code, size = [], min(0.075, 0.42 * gap)
+    for thick in (False, True):
+        for i, (parent, look) in enumerate(steps):
+            if (i in path) == thick:
+                pen = "line width=1.3pt" if thick else "line width=0.5pt, opacity=0.6"
+                code.append(f"\\draw[{colour[look]}, {pen}] {place[parent]} -- {place[i]};")
+    code += [f"\\fill[{colour[look]}] {place[i]} circle[radius={size:.3f}cm];" for i, (_, look) in enumerate(steps)]
+    if path:
+        code.append(f"\\coordinate (end) at {place[path[-1]]}; \\{'good' if tree['right'] else 'bad'}{{end}}")
+    return "\n".join([*code, f"\\fill[ink] {place[-1]} circle[radius=0.08cm];"])
+
+
+def one_problem() -> str:
+    """The first problem of the demo page as LaTeX macros, before and after each part."""
+    data = json.loads((HERE.parents[1] / "docs/demo/data/parts.json").read_text())["12"]
+    row = data["problems"][data["first"]]
+    before, after, said, search = row["before"], row["after"], row["said"], row["search"]
+
+    def look(i: int, wrong: int) -> str:
+        return "wrong" if i == wrong else "right" if wrong < 0 or i < wrong else "open"
+
+    def listed(steps: list[str], *columns) -> str:
+        cells = [[i + 1, tex(step), *(column(i) for column in columns)] for i, step in enumerate(steps)]
+        return ",".join("/".join(f"{{{cell}}}" for cell in line) for line in cells)
+
+    alone = {
+        "steps": [[i - 1, look(i, before["wrong"])] for i in range(len(before["steps"]))],
+        "right": before["right"],
+    }
+    alone["path"] = list(range(len(before["steps"])))
+    grown = search | {"steps": [[parent, "right" if good else "wrong"] for parent, good, _ in search["steps"]]}
+    depth = []
+    for parent, _ in grown["steps"]:
+        depth.append(1 if parent < 0 else depth[parent] + 1)
+    macros = {
+        "theProblem": row["problem"],
+        "theAnswer": row["answer"],
+        "lineCount": max(len(before["steps"]), len(after["steps"]), *depth),
+        "judgedLines": listed(before["steps"], lambda i: look(i, said["before"]), lambda i: look(i, said["after"]),
+                              lambda i: int(i == before["wrong"])),
+        "solvedBefore": listed(before["steps"], lambda i: look(i, before["wrong"])),
+        "solvedAfter": listed(after["steps"], lambda i: look(i, after["wrong"])),
+        "searchPictures": tree_picture(alone, 7.6, 2.4, 0.37) + "\n" + tree_picture(grown, 10.6, 3.2, 0.37),
+    }  # fmt: skip
+    for when, end in (("Before", before), ("After", after), ("Search", search)):
+        macros[f"done{when}"] = "right" if end["right"] else "wrong"
+        macros[f"done{when}Says"] = "solved" if end["right"] else "a wrong answer"
+    for when in ("before", "after"):
+        name = when.capitalize()
+        macros[f"said{name}"] = "none" if said[when] < 0 else f"line {said[when] + 1}"
+        macros[f"said{name}Look"] = "correct" if said[when] == before["wrong"] else "mistake"
+        for part in ("prm", "search", "solver"):
+            macros[f"{part}{name}"] = f"{data['all'][part][when]:.0f}"
+    return "".join(f"\\newcommand{{\\{name}}}{{{value}}}\n" for name, value in macros.items())
+
+
 def draw(name: str, dpi: int = 330) -> None:
     with tempfile.TemporaryDirectory() as folder:
-        (Path(folder) / "results.tex").write_text(results())
+        (Path(folder) / "results.tex").write_text(one_problem() if name == "compare" else results())
         command = ["pdflatex", "-interaction=nonstopmode", "-halt-on-error", f"-output-directory={folder}"]
         paths = os.environ | {"TEXINPUTS": f"{folder}:{os.environ.get('TEXINPUTS', '')}:"}
         done = subprocess.run(
@@ -100,5 +189,5 @@ def draw(name: str, dpi: int = 330) -> None:
 
 
 if __name__ == "__main__":
-    for figure in sys.argv[1:] or ("pipeline", "post_training", "reported"):
+    for figure in sys.argv[1:] or ("compare", "pipeline", "post_training", "reported"):
         draw(figure)

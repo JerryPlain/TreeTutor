@@ -1,5 +1,5 @@
+import { compare } from "./compare.js";
 import { decision, dials } from "./inside.js";
-import { judge } from "./judge.js";
 import { load } from "./page.js";
 import { solver } from "./solver.js";
 import { training } from "./training.js";
@@ -36,10 +36,10 @@ const bars = new IntersectionObserver((entries) => {
 }, { threshold: 0.4 }); // prettier-ignore
 for (const duel of document.querySelectorAll(".duel")) bars.observe(duel);
 
+compare(await load("parts"));
 decision();
 dials();
-const [judgements, learned, grown, taught] = await Promise.all(["judgements", "training", "trees", "solver"].map(load));
-judge(judgements);
+const [learned, grown, taught] = await Promise.all(["training", "trees", "solver"].map(load));
 training(learned);
 trees(grown);
 solver(taught);
