@@ -20,6 +20,9 @@ teaches the solver to stop early and the second to fill the page, so ``--out-of 
 
 The problems are the toy sums again, new ones for the training and others for the test, so every step can be checked
 exactly. ``exact`` shows what a perfect reward model would be worth. The other three never see the exact check.
+
+With ``--question larger``, the answer is yes or no, and a wrong solution has it right every other time. The reward model
+must come from ``small_solver.py --question larger``.
 """
 
 from __future__ import annotations
@@ -48,7 +51,7 @@ from small_solver import (
     is_boxed,
     is_solved,
     make_sum,
-    numbers,
+    read,
     solve,
     split,
 )
@@ -56,10 +59,10 @@ from treetutor import prompts
 from treetutor.processbench import NO_ERROR
 
 
-def problems(first: int, count: int, length: int, largest: int) -> list[dict]:
+def problems(first: int, count: int, length: int, largest: int, question: str = "sum") -> list[dict]:
     rows = []
     for number in range(first, first + count):
-        problem = make_sum(number, length, largest)
+        problem = make_sum(number, length, largest, question)
         rows.append({"prompt": ask(problem.text), "problem": problem.text, "answer": problem.answer})
     return rows
 
@@ -67,7 +70,7 @@ def problems(first: int, count: int, length: int, largest: int) -> list[dict]:
 def progress(problem: str, steps: list[str], out_of: str, longest: int) -> float:
     """What the steps before the first mistake are worth, between 0 and 1."""
     if out_of == "problem":  # a problem with 20 numbers needs 19 additions
-        return min(1.0, additions(steps) / (len(numbers(problem.split("Compute")[1])) - 1))
+        return min(1.0, additions(steps) / (len(read(problem)[0]) - 1))
     return len(steps) / longest
 
 
@@ -193,6 +196,8 @@ def main() -> None:
     parser.add_argument("--out", type=Path, default=Path("runs/grpo"))
     parser.add_argument("--numbers", type=int, default=12, help="how many numbers a problem adds up")
     parser.add_argument("--largest", type=int, default=29, help="the largest of them")
+    parser.add_argument("--question", choices=("sum", "larger"), default="sum",
+                        help="what is the sum, or is it larger than a number close to it: yes or no")  # fmt: skip
     parser.add_argument("--updates", type=int, default=100)
     parser.add_argument("--group", type=int, default=8, help="solutions per problem")
     parser.add_argument("--batch", type=int, default=16, help="problems per update")
@@ -205,8 +210,9 @@ def main() -> None:
     args.max_tokens = args.max_tokens or 160 + 8 * args.numbers
     args.out.mkdir(parents=True, exist_ok=True)
 
-    training = problems(10_000 + 100_000 * args.seed, args.updates * args.batch, args.numbers, args.largest)
-    test = problems(FIRST_TEST, args.test, args.numbers, args.largest)
+    size = (args.numbers, args.largest, args.question)
+    training = problems(10_000 + 100_000 * args.seed, args.updates * args.batch, *size)
+    test = problems(FIRST_TEST, args.test, *size)
     known = {row["problem"] for row in test}
     training = [row for row in training if row["problem"] not in known]
     tokenizer = AutoTokenizer.from_pretrained(args.solver)

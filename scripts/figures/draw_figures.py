@@ -1,7 +1,7 @@
 """Set the paper figures of the README with LaTeX, as PDF and PNG in docs/assets.
 
-``compare.tex`` and ``post_training.tex`` take their numbers from docs/demo/data, which export_demo.py has written from the
-runs. Those in ``reported.tex`` are from the paper, and ``pipeline.tex`` is only a drawing. Needs ``pdflatex`` with TikZ,
+``compare.tex``, ``post_training.tex`` and ``luck.tex`` take their numbers from docs/demo/data, which export_demo.py has
+written from the runs. Those in ``reported.tex`` are from the paper, and ``pipeline.tex`` is only a drawing. Needs ``pdflatex`` with TikZ,
 and PyMuPDF for the PNG.
 """
 
@@ -172,9 +172,39 @@ def one_problem() -> str:
     return "".join(f"\\newcommand{{\\{name}}}{{{value}}}\n" for name, value in macros.items())
 
 
+def luck() -> str:
+    """The questions for yes or no: the curves of every run, and one question before and after both trainings."""
+    data = json.loads((HERE.parents[1] / "docs/demo/data/luck.json").read_text())
+    macros = {}
+    for measure, name in (("worked", "Worked"), ("answers", "Answers")):
+        for kind, runs in data["shares"][measure].items():
+            means = [sum(values) / len(runs) for values in zip(*runs)]
+            paths = [" -- ".join(f"({u},{v:.1f})" for u, v in zip(data["updates"], run)) for run in [means, *runs]]
+            key = kind.capitalize() + name
+            macros[f"mean{key}"], macros[f"last{key}"] = paths[0], f"{means[-1]:.0f}"
+            macros[f"runs{key}"] = ",".join(f"{{{path}}}" for path in paths[1:])
+            macros[f"each{key}"] = ", ".join(f"{run[-1]:.0f}" for run in sorted(runs, key=lambda run: -run[-1]))
+    first = data["first"]
+    macros["theQuestion"] = tex(data["problems"][first][0])
+    for name, (steps, wrong, _) in (
+        ("Before", data["before"][first]),
+        ("Answer", data["after"]["answer"][0][first]),
+        ("Both", data["after"]["both"][0][first]),
+    ):
+        lines = []
+        for i, step in enumerate(steps):
+            look = ("bad", "ink") if i == wrong else ("good", "ink") if wrong < 0 or i < wrong else ("open", "soft")
+            first_half, *rest = step.split(" so ")  # the last line needs two rows
+            lines.append([len(lines), tex(first_half), *look])
+            lines += [[len(lines), tex("so " + half), "none", look[1]] for half in rest]
+        macros[f"lines{name}"] = ",".join("/".join(f"{{{cell}}}" for cell in line) for line in lines)
+    return "".join(f"\\newcommand{{\\{name}}}{{{value}}}\n" for name, value in macros.items())
+
+
 def draw(name: str, dpi: int = 330) -> None:
+    numbers = {"compare": one_problem, "post_training": results, "luck": luck}
     with tempfile.TemporaryDirectory() as folder:
-        (Path(folder) / "results.tex").write_text(one_problem() if name == "compare" else results())
+        (Path(folder) / "results.tex").write_text(numbers[name]() if name in numbers else "")
         command = ["pdflatex", "-interaction=nonstopmode", "-halt-on-error", f"-output-directory={folder}"]
         paths = os.environ | {"TEXINPUTS": f"{folder}:{os.environ.get('TEXINPUTS', '')}:"}
         done = subprocess.run(
@@ -189,5 +219,5 @@ def draw(name: str, dpi: int = 330) -> None:
 
 
 if __name__ == "__main__":
-    for figure in sys.argv[1:] or ("compare", "pipeline", "post_training", "reported"):
+    for figure in sys.argv[1:] or ("compare", "pipeline", "post_training", "luck", "reported"):
         draw(figure)

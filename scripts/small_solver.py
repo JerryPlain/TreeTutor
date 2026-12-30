@@ -11,6 +11,9 @@ model. At the end it marks new solutions of the solver, where the truth is known
 
 The judge is a stand-in for a large model: the exact check below, which overlooks one wrong step in ten.
 
+A sum hardly ever comes out right by chance. ``--question larger`` asks about the same sums in another way: is the sum
+larger than a number that is at most five away from it? Now a wrong solution gives the right answer every other time.
+
 ``--generation-config vllm`` turns off the settings that the model brings along. One of them makes a token less likely once
 it has been written, and that hurts here: a sum is worked out by copying its numbers.
 ``small_grpo.py`` goes on from here.
@@ -50,6 +53,15 @@ SOLVE = r"""Compute the sum. Write one small calculation per line and nothing el
 250 - 71 = 179
 The answer is \boxed{179}."""
 
+COMPARE = r"""Find out whether the sum is larger than the number. Write one small calculation per line and nothing else, and then the answer. For example, for "Is 95 - 48 + 203 - 71 larger than 182?" write
+
+95 - 48 = 47
+47 + 203 = 250
+250 - 71 = 179
+179 is not larger than 182, so the answer is \boxed{no}."""
+
+PROBLEM = re.compile(r"(?:Compute|Is) (\d[-+ \d]*?)(?:\.| larger than (-?\d+)\?)")
+LARGER = re.compile(r"(-? ?\d+) (?:is (not )?larger than|>) (-? ?\d+)")
 SIDE = r"(?:- ?)?\d+(?: ?[-+] ?\d+)"
 SUM = re.compile(rf"{SIDE}+(?: ?= ?{SIDE}*)+")
 COUNTER = re.compile(r"^[\s*#]*\d+[.)](?!\S)|\bstep \d+", re.IGNORECASE)  # "2.", "2)" or "Step 2" counts the lines
@@ -60,21 +72,32 @@ FIRST_TEST, FIRST_CHECK = 2_000_000, 3_000_000  # problems for the solver's test
 # The task and its exact check
 
 
-def make_sum(number: int, length: int, largest: int) -> Problem:
+def make_sum(number: int, length: int, largest: int, question: str = "sum") -> Problem:
+    """Problem number so-and-so: what is the sum, or, as a question for yes or no, is it larger than a limit nearby?"""
     rng = random.Random(f"{number}/{length}/{largest}")
     terms = [rng.randint(2, largest) * rng.choice((1, 1, 1, -1, -1) if i else (1,)) for i in range(length)]
     text = str(terms[0]) + "".join(f" {'-' if term < 0 else '+'} {abs(term)}" for term in terms[1:])
-    return Problem(
-        id=f"sums/{length}-{largest}/{number}", text=f"Compute {text}.", answer=str(sum(terms)), subject="sums"
-    )
+    name, total = f"{length}-{largest}/{number}", sum(terms)
+    if question == "sum":
+        return Problem(id=f"sums/{name}", text=f"Compute {text}.", answer=str(total), subject="sums")
+    limit = total + rng.choice((-1, 1)) * rng.randint(1, 5)
+    answer = "yes" if total > limit else "no"
+    return Problem(id=f"larger/{name}", text=f"Is {text} larger than {limit}?", answer=answer, subject="sums")
+
+
+def read(problem: str) -> tuple[list[int], int | None]:
+    """The numbers that a problem adds up, and the limit that it compares the sum with, if it does."""
+    terms, limit = PROBLEM.search(problem).groups()
+    return numbers(terms), None if limit is None else int(limit)
 
 
 def ask(problem: str) -> list[dict]:
-    return [{"role": "system", "content": SOLVE}, {"role": "user", "content": problem}]
+    system = SOLVE if read(problem)[1] is None else COMPARE
+    return [{"role": "system", "content": system}, {"role": "user", "content": problem}]
 
 
 def split(text: str) -> list[str]:
-    return [line.strip() for line in text.splitlines() if re.search(r"\d", line)]
+    return [line.strip() for line in text.splitlines() if re.search(r"\d|\b(yes|no)\b", line, re.IGNORECASE)]
 
 
 def numbers(text: str) -> list[int]:
@@ -91,13 +114,24 @@ def stated_answer(step: str) -> str | None:
     """The final answer, if the step gives one. An answer without its box is an answer, too."""
     step = plain(COUNTER.sub("", step))
     answer, found = last_boxed(step), [] if SUM.findall(step) else numbers(step)
+    if answer is None and (said := re.search(r"\banswer(?: is)?\W+(yes|no)\b", step, re.IGNORECASE)):
+        answer = said[1]
     if answer is None and len(set(found)) == 1 and re.search(r"answer|result|total|sum", step, re.IGNORECASE):
         answer = str(found[0])
     return answer
 
 
-def check(left: list[int], step: str) -> tuple[bool, str, list[int]]:
-    """Is the step right, why, and which numbers are left after it?"""
+def untrue(step: str) -> str | None:
+    """The first comparison in the step that does not hold, put right."""
+    for first, no, second in LARGER.findall(step):
+        first, second = numbers(first)[0], numbers(second)[0]
+        if (first > second) == bool(no):
+            return f"{first} is {'' if no else 'not '}larger than {second}."
+    return None
+
+
+def check(left: list[int], step: str, limit: int | None = None) -> tuple[bool, str, list[int]]:
+    """Is the step right, why, and which numbers are left after it? ``limit`` is what the sum is compared with."""
     left, step = list(left), plain(COUNTER.sub("", step))
     chains = SUM.findall(step)
     if not chains and (same := re.fullmatch(r"\D*?(-? ?\d+) = (-? ?\d+)\D*", step)):  # 79 = 79 repeats what is known
@@ -119,15 +153,22 @@ def check(left: list[int], step: str) -> tuple[bool, str, list[int]]:
                 return False, f"{first.strip()} is {sum(terms)}, not {sum(numbers(other))}.", [*left, claimed]
         left.append(claimed)
     answer = stated_answer(step)
-    if answer is not None:
-        if len(left) != 1:
-            return False, f"This is not the end: {len(left)} numbers are left.", left
+    if (answer is not None or LARGER.search(step)) and len(left) != 1:
+        return False, f"This is not the end: {len(left)} numbers are left.", left
+    if answer is not None and limit is None:
         if normalize(answer) != str(left[0]):
             return False, f"The number that is left is {left[0]}, not {normalize(answer)}.", left
         return True, "It is the only number left.", left
     for number in [] if chains else numbers(step):
-        if number not in left and -number not in left:
+        if not {number, -number} & {*left, limit}:
             return False, f"{number} is not one of the numbers that are left.", left
+    if false := untrue(step):
+        return False, false, left
+    if answer is not None:
+        truth = f"{left[0]} is {'' if left[0] > limit else 'not '}larger than {limit}"
+        if normalize(answer).lower() != ("yes" if left[0] > limit else "no"):
+            return False, f"{truth}, so the answer is not {normalize(answer)}.", left
+        return True, f"It is the only number left, and {truth}.", left
     if not chains:
         return True, "This only says what comes next.", left
     return True, "The numbers were left, and the sum is right.", left
@@ -135,9 +176,9 @@ def check(left: list[int], step: str) -> tuple[bool, str, list[int]]:
 
 def mistake(problem: str, steps: list[str]) -> tuple[int, str]:
     """The place of the first mistake, and what it is: "stops", "number" or "calculation"."""
-    left = numbers(problem.split("Compute")[1])
+    left, limit = read(problem)
     for place, step in enumerate(steps):
-        right, reason, left = check(left, step)
+        right, reason, left = check(left, step, limit)
         if not right and "not the end" in reason:
             return place, "stops"  # gives an answer although there are numbers left
         if not right:
@@ -150,10 +191,11 @@ def first_mistake(problem: str, steps: list[str]) -> int:
 
 
 def calculates(step: str) -> bool:
-    """Is every equation in the step true? SymPy tests this in the full pipeline. It says nothing about the problem."""
+    """Is every equation and every comparison in the step true? SymPy tests this in the full pipeline. It says nothing
+    about the problem."""
     step = plain(COUNTER.sub("", step))
     chains = SUM.findall(step) or re.findall(r"-? ?\d+ = -? ?\d+", step)
-    return all(len({sum(numbers(side)) for side in chain.split("=")}) == 1 for chain in chains)
+    return all(len({sum(numbers(side)) for side in chain.split("=")}) == 1 for chain in chains) and not untrue(step)
 
 
 def additions(steps: list[str]) -> int:
@@ -169,13 +211,13 @@ def final_answer(steps: list[str]) -> str | None:
 
 def is_solved(text: str, answer: str) -> bool:
     found = final_answer(split(text)) or last_boxed(text)
-    return found is not None and normalize(found) == answer
+    return found is not None and normalize(found).lower() == answer
 
 
 def is_boxed(text: str, answer: str) -> bool:
     """Does the right answer stand in the box? Only this earns the point for the answer in the training."""
     found = last_boxed(text)
-    return found is not None and normalize(found) == answer
+    return found is not None and normalize(found).lower() == answer
 
 
 # The two models that the search needs
@@ -219,23 +261,26 @@ class Checker:
     async def chat(self, messages, n=1, temperature=0.0, max_tokens=0) -> list[str]:
         system, user = messages[0]["content"], messages[1]["content"]
         if system == prompts.CLAIMS:
-            chains = [chain.split("=") for chain in SUM.findall(plain(user.split("Step to restate:")[1]))]
-            return ["\n".join(f"{first} == {other}" for first, *others in chains for other in others) or "none"]
+            step = plain(user.split("Step to restate:")[1])
+            chains = [chain.split("=") for chain in SUM.findall(step)]
+            claims = [f"{first} == {other}" for first, *others in chains for other in others]
+            claims += [f"{a} - ({b}) {'<=' if no else '>'} 0" for a, no, b in LARGER.findall(step)]
+            return ["\n".join(claims) or "none"]
         problem, rest = user.split("Earlier steps:")
         earlier, step = rest.split("Step to check:")
-        left = numbers(problem.split("Compute")[1])
+        left, limit = read(problem)
         for before in re.split(r"\n\n(?=Step \d+\. )", earlier.strip()):
-            left = check(left, before.split(". ", 1)[-1])[2]
-        right, reason, _ = check(left, step.split("Calculator report:")[0])
+            left = check(left, before.split(". ", 1)[-1], limit)[2]
+        right, reason, _ = check(left, step.split("Calculator report:")[0], limit)
         if not right and self.rng.random() < self.oversight_rate:
             right, reason = True, "The numbers were left, and the sum is right."
         shown = ", ".join(map(str, left))
         return [f"Left: {shown}. {reason}\nVerdict: {'correct' if right else 'incorrect'}"]
 
 
-async def grow(url: str, tokenizer, folder: Path, problems: int, length: int, largest: int) -> dict:
+async def grow(url: str, tokenizer, folder: Path, problems: int, length: int, largest: int, question: str) -> dict:
     solver, checker = Solver(url, tokenizer), Checker(oversight_rate=0.1)
-    sums = [make_sum(number, length, largest) for number in range(problems)]
+    sums = [make_sum(number, length, largest, question) for number in range(problems)]
 
     class Policy:  # the solver writes the steps, the checker restates them
         async def chat(self, messages, **options):
@@ -292,6 +337,8 @@ def main() -> None:
     parser.add_argument("--problems", type=int, default=1000, help="to search and to learn from")
     parser.add_argument("--numbers", type=int, default=12, help="how many numbers a problem adds up")
     parser.add_argument("--largest", type=int, default=29, help="the largest of them")
+    parser.add_argument("--question", choices=("sum", "larger"), default="sum",
+                        help="what is the sum, or is it larger than a number close to it: yes or no")  # fmt: skip
     parser.add_argument("--stage", choices=("search", "train", "both"), default="both")
     parser.add_argument("--epochs", type=int, default=2)
     parser.add_argument("--batch", type=int, default=8)
@@ -300,10 +347,8 @@ def main() -> None:
     tokenizer = AutoTokenizer.from_pretrained(args.model)
 
     if args.stage != "train":
-        print(
-            "search:",
-            asyncio.run(grow(args.solver, tokenizer, args.out / "trees", args.problems, args.numbers, args.largest)),
-        )
+        size = (args.problems, args.numbers, args.largest, args.question)
+        print("search:", asyncio.run(grow(args.solver, tokenizer, args.out / "trees", *size)))
         counts = build(args.out / "trees", args.out / "data")
         for file in (args.out / "data").glob("*.jsonl"):
             file.write_text(file.read_text().replace(json.dumps(GOAL)[1:-1], ""))
@@ -312,13 +357,13 @@ def main() -> None:
         return
 
     model = AutoModelForCausalLM.from_pretrained(args.model, dtype=torch.float32).to("cuda")
-    sums = [make_sum(FIRST_CHECK + number, args.numbers, args.largest) for number in range(300)]
+    sums = [make_sum(FIRST_CHECK + number, args.numbers, args.largest, args.question) for number in range(300)]
     torch.manual_seed(0)
     texts = solve(model, tokenizer, [ask(p.text) for p in sums], 20 * args.numbers, sample=True)
     rows = [{"problem": p.text, "steps": split(text)} for p, text in zip(sums, texts)]
     rows = [row | {"label": first_mistake(row["problem"], row["steps"])} for row in rows if row["steps"]]
     report = {"model": args.model, "problems": args.problems, "numbers": args.numbers, "largest": args.largest,
-              "epochs": args.epochs}  # fmt: skip
+              "question": args.question, "epochs": args.epochs}  # fmt: skip
     for when in ("before", "after"):
         if when == "after":
             file = args.out / "data" / "tree_train.jsonl"

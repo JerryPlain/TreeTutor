@@ -7,12 +7,13 @@ pytest.importorskip("trl")
 
 from small_grpo import Reward, progress, score  # noqa: E402
 from small_search import Reader, WithoutTree, WithTree, report, solution  # noqa: E402
-from small_solver import GOAL, calculates, is_boxed, is_solved, mistake, stated_answer  # noqa: E402
+from small_solver import GOAL, calculates, is_boxed, is_solved, make_sum, mistake, read, stated_answer  # noqa: E402
 from treetutor.processbench import NO_ERROR  # noqa: E402
 from treetutor.search import SearchSettings  # noqa: E402
 from treetutor.tree import Problem  # noqa: E402
 
 PROBLEM = "Compute 19 - 3 + 7."
+QUESTION = "Is 19 - 3 + 7 larger than 25?"
 
 
 @pytest.mark.parametrize(
@@ -29,11 +30,46 @@ def test_first_mistake(steps, expected):
     assert mistake(PROBLEM, steps) == expected
 
 
+@pytest.mark.parametrize(
+    "steps, expected",
+    [
+        (["19 - 3 = 16", "16 + 7 = 23", r"23 is not larger than 25, so the answer is \boxed{no}."], (NO_ERROR, "none")),
+        (["19 - 3 = 16", "16 + 7 = 23", "The answer is no."], (NO_ERROR, "none")),
+        # right by luck: one mistake in the calculation, and the answer is right all the same
+        (["19 - 3 = 15", "15 + 7 = 22", r"22 is not larger than 25, so the answer is \boxed{no}."], (0, "calculation")),
+        (["19 - 3 = 16", r"16 is not larger than 25, so the answer is \boxed{no}."], (1, "stops")),
+        ([r"The answer is \boxed{no}."], (0, "stops")),
+        (["19 - 3 = 16", "16 + 7 = 23", r"22 is not larger than 25, so the answer is \boxed{no}."], (2, "number")),
+        (["19 - 3 = 16", "16 + 7 = 23", r"23 is larger than 25, so the answer is \boxed{yes}."], (2, "calculation")),
+        (
+            ["19 - 3 = 16", "16 + 7 = 23", r"23 is not larger than 25, so the answer is \boxed{yes}."],
+            (2, "calculation"),
+        ),
+        (["19 - 3 = 16", "16 + 7 = 23", r"The answer is \boxed{23}."], (2, "calculation")),  # yes or no?
+    ],
+)
+def test_first_mistake_of_a_question(steps, expected):
+    assert mistake(QUESTION, steps) == expected
+
+
+def test_the_question_is_about_the_same_sum():
+    for number in range(200):
+        total, question = make_sum(number, 12, 29), make_sum(number, 12, 29, "larger")
+        terms, limit = read(question.text)
+        assert (terms, None) == read(total.text) and str(sum(terms)) == total.answer
+        assert 1 <= abs(limit - sum(terms)) <= 5 and question.answer == ("yes" if sum(terms) > limit else "no")
+    answers = [make_sum(number, 12, 29, "larger").answer for number in range(200)]
+    assert 80 < answers.count("yes") < 120  # guessing is right every other time
+
+
 def test_answer():
     boxed, bare = "16 + 7 = 23\nThe answer is \\boxed{23}.", "16 + 7 = 23\nThe answer is 23."
     assert is_boxed(boxed, "23") and not is_boxed(bare, "23")  # the training wants the box
     assert is_solved(boxed, "23") and is_solved(bare, "23")  # the test does not mind
     assert not is_solved("16 + 7 = 23", "23") and not is_solved("The answer is 22.", "23") and not is_solved("", "23")
+    boxed, bare = r"23 is not larger than 25, so the answer is \boxed{No}.", "The answer is no."
+    assert is_boxed(boxed, "no") and is_solved(boxed, "no") and is_solved(bare, "no") and not is_boxed(bare, "no")
+    assert not is_solved(bare, "yes") and not is_solved("23 is not larger than 25.", "no")
 
 
 def test_stated_answer():
@@ -45,6 +81,9 @@ def test_stated_answer():
 def test_calculates():
     assert calculates("19 - 3 = 16") and calculates("16 = 16") and calculates(r"The answer is \boxed{23}.")
     assert not calculates("19 - 3 = 15") and not calculates("16 = 17")
+    assert calculates("-3 is larger than -5.") and calculates("-5 is not larger than -5.")
+    assert not calculates("-5 is larger than -3.") and not calculates("3 is not larger than 2.")
+    assert calculates("5 > 3, so the answer is yes.") and not calculates("69 > 81, so the answer is yes.")
 
 
 def test_progress():

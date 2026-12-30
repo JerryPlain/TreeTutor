@@ -157,6 +157,21 @@ before the training: the first solver gets 43 % of the sums of 12 numbers right,
 In a sum, a program can say what is wrong. The first mistake is one of three kinds: a *wrong calculation* (`49 - 14 = 36`), a *wrong number* (one that is not in the
 problem, has the wrong sign or was used before), or the solution *stops too early* (it states an answer although there are numbers left, or never states one).
 
+### Questions that can be answered by luck
+
+`--question larger` asks about the same sums in another way: *Is 19 - 3 + 7 larger than 25?* The number is 1 to 5 away from the sum, above or below it with the same chance, so a guess is right every other time.
+A solution ends with a comparison: `23 is not larger than 25, so the answer is \boxed{no}.` The exact check tests it like every other step, and the calculator knows `larger than` as well.
+
+Everything before the solver was made anew for these questions: 1,000 searched trees with 38,328 steps, 6,892 safe labels, and a reward model that finds 72 % of the first mistakes (33 % before its fine-tuning). Of the
+1,276 searched solutions with the right answer, only 143 passed the judge in every step.
+
+The plan was fixed before the runs: points for the answer only against points for answer and progress (reward model and calculator), three trainings each with the settings below. The measure is the
+share of 300 test questions with the right answer *and* every line right. If the second reward had not been better, the exact check would have shown whether the reward model or the idea is to blame. It was better: 42, 67 and 0.3 %
+against 0, 0 and 0 %.
+
+The 0.3 % deserve a second look, and so there is another measure, which was added afterwards: all calculations right, whatever the last line says. It is what the points for progress count, and it is 84, 86 and 85 %. In the third training
+only the comparison went wrong: the solver writes the same words under every calculation. A comparison earns a point only through the answer. When all eight solutions of a group say *yes*, there is nothing left to compare.
+
 ### What others have found
 
 Points for steps are known to be tricky. [PURE](https://arxiv.org/abs/2504.15275) reports that training breaks down when step rewards are simply added up, and that it lasts longer

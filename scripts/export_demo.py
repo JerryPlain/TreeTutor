@@ -3,10 +3,12 @@
     treetutor generate --config configs/generate.yaml --out runs/math --limit 100
     python scripts/export_demo.py --trees runs/math/trees/a.json runs/math/trees/b.json
     python scripts/export_demo.py --solvers runs/sums12 runs/sums20
+    python scripts/export_demo.py --luck runs/larger12
 
 A folder of ``--solvers`` holds what the small run has left: ``prm`` from small_solver.py, ``answer_0``, ``both_0`` and so
-on from small_grpo.py, and ``search`` from small_search.py. Nothing is polished on the way: the page shows the trees as the
-search has left them, and test problems as they follow each other.
+on from small_grpo.py, and ``search`` from small_search.py. The folder of ``--luck`` holds the same for the questions that
+are answered with yes or no, without a search. Nothing is polished on the way: the page shows the trees as the search has
+left them, and test problems as they follow each other.
 """
 
 from __future__ import annotations
@@ -277,12 +279,80 @@ def post_training(folder: Path, shown: int = 30) -> dict:
     return data
 
 
+def right_by_luck(folder: Path, shown: int = 12) -> dict:
+    """The questions for yes or no: does the solver still do the work if only the answer earns points?
+
+    For every run and test the share of solutions with all calculations right (all that the points for progress count),
+    with the right answer, and with the right answer and every line right. Then a typical part of the test problems, with
+    the solution before the training and those of every run after it.
+    """
+    from small_solver import additions, first_mistake, is_solved, read, split
+
+    def judge(row: dict) -> dict:
+        steps = split(row["solution"])
+        wrong = first_mistake(row["problem"], steps)
+        done = additions(steps if wrong == NO_ERROR else steps[:wrong])
+        right = is_solved(row["solution"], row["answer"])
+        worked = done >= len(read(row["problem"])[0]) - 1
+        return {"steps": steps, "wrong": wrong, "right": int(right), "worked": int(worked)}
+
+    prm = json.loads((folder / "prm" / "report.json").read_text())
+    kinds = {kind: sorted(run.parent for run in folder.glob(f"{kind}_*/log.json")) for kind in ("answer", "both")}
+    updates = [int(file.stem[-4:]) for file in sorted(kinds["answer"][0].glob("solutions_*.jsonl"))]
+    judged = {
+        kind: [[list(map(judge, read_lines(run / f"solutions_{u:04d}.jsonl"))) for u in updates] for run in runs]
+        for kind, runs in kinds.items()
+    }
+    measures = {
+        "worked": lambda row: row["worked"],
+        "answers": lambda row: row["right"],
+        "every_line": lambda row: row["right"] and row["wrong"] == NO_ERROR,
+    }
+    shares = {
+        name: {
+            kind: [[round(100 * sum(map(measure, rows)) / len(rows), 1) for rows in run] for run in runs]
+            for kind, runs in judged.items()
+        }
+        for name, measure in measures.items()
+    }
+    rows = read_lines(kinds["answer"][0] / "solutions_0000.jsonl")
+    results = [
+        [row[key] == 1 for run in (judged["answer"][0][0], *(judged[kind][0][-1] for kind in kinds))
+         for row in [run[number]] for key in ("right", "worked")]
+        for number in range(len(rows))
+    ]  # fmt: skip
+    start = typical(results, shown)
+    part = range(start, start + shown)
+    slim = ("steps", "wrong", "right")
+
+    def shown_of(run: list[dict]) -> list[list]:
+        return [[run[number][key] for key in slim] for number in part]
+
+    def worth(number: int) -> bool:
+        """Is the answer right both times, once by luck and once by work?"""
+        lucky, earned = (judged[kind][0][-1][number] for kind in ("answer", "both"))
+        return lucky["right"] and not lucky["worked"] and earned["right"] and earned["wrong"] == NO_ERROR
+
+    return {
+        "numbers": prm["numbers"],
+        "prm": {when: {key: round(prm[when][key], 1) for key in ("with_a_mistake", "first_mistake_found")}
+                for when in ("before", "after")},
+        "updates": updates,
+        "shares": shares,
+        "first": max(range(shown), key=lambda i: (worth(start + i), -i)),
+        "problems": [[rows[number]["problem"], rows[number]["answer"]] for number in part],
+        "before": shown_of(judged["answer"][0][0]),
+        "after": {kind: [shown_of(run[-1]) for run in runs] for kind, runs in judged.items()},
+    }  # fmt: skip
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--trees", type=Path, nargs="+", help="tree files of the search")
     parser.add_argument(
         "--solvers", type=Path, nargs="+", metavar="FOLDER", help="the small run, one folder per length"
     )
+    parser.add_argument("--luck", type=Path, metavar="FOLDER", help="the small run with questions for yes or no")
     parser.add_argument("--examples", type=int, default=40, help="training examples to show")
     parser.add_argument("--out", type=Path, default=ROOT / "docs" / "demo" / "data")
     args = parser.parse_args()
@@ -294,6 +364,8 @@ def main() -> None:
         parts["solver"] = {str(run["numbers"]): run for run in runs}
         parts["training"] = training(args.solvers[0] / "prm", args.examples)
         parts["parts"] = {str(run["numbers"]): before_and_after(folder) for run, folder in zip(runs, args.solvers)}
+    if args.luck:
+        parts["luck"] = right_by_luck(args.luck)
     args.out.mkdir(parents=True, exist_ok=True)
     for name, data in parts.items():
         file = args.out / f"{name}.json"

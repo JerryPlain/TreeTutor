@@ -1,5 +1,6 @@
 import { compare } from "./compare.js";
 import { decision, dials } from "./inside.js";
+import { luck } from "./luck.js";
 import { load } from "./page.js";
 import { solver } from "./solver.js";
 import { training } from "./training.js";
@@ -39,7 +40,8 @@ for (const duel of document.querySelectorAll(".duel")) bars.observe(duel);
 compare(await load("parts"));
 decision();
 dials();
-const [learned, grown, taught] = await Promise.all(["training", "trees", "solver"].map(load));
+const [learned, grown, taught, lucky] = await Promise.all(["training", "trees", "solver", "luck"].map(load));
 training(learned);
 trees(grown);
 solver(taught);
+luck(lucky);

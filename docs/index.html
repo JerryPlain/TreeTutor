@@ -15,15 +15,18 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" integrity="sha384-5TcZemv2l/9On385z///+d7MSYlvIEw9FuZTIdZ14vJLqWphw7e7ZPuOiCHJcFCP" crossorigin="anonymous" />
     <link rel="stylesheet" href="demo/showcase.css?v=d87dbe57ab" />
-    <link rel="stylesheet" href="demo/demo.css?v=5" />
+    <link rel="stylesheet" href="demo/chart.css?v=38856cb2bd" />
+    <link rel="stylesheet" href="demo/demo.css?v=6" />
     <script type="importmap">
       {
         "imports": {
           "./demo/compare.js": "./demo/compare.js?v=5",
           "./demo/forest.js": "./demo/forest.js?v=5",
+          "./demo/chart.js": "./demo/chart.js?v=6",
           "./demo/inside.js": "./demo/inside.js?v=5",
+          "./demo/luck.js": "./demo/luck.js?v=6",
           "./demo/mcts.js": "./demo/mcts.js?v=5",
-          "./demo/page.js": "./demo/page.js?v=5",
+          "./demo/page.js": "./demo/page.js?v=6",
           "./demo/solver.js": "./demo/solver.js?v=5",
           "./demo/training.js": "./demo/training.js?v=5",
           "./demo/trees.js": "./demo/trees.js?v=5"
@@ -48,7 +51,7 @@
           <div>
             <h1>TreeTutor</h1>
             <p class="hero__line">Tree-Guided Process Reward Modeling and Post-Training for Step-Level Reasoning</p>
-            <a class="watch" href="#video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i>Watch it explained <span>3:00</span></a>
+            <a class="watch" href="#video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i>Watch it explained <span>2:59</span></a>
           </div>
           <dl class="story">
             <div>
@@ -61,7 +64,7 @@
             </div>
             <div>
               <dt>Outcome</dt>
-              <dd>The whole way, run on a small scale. The reward model finds <b>73 % of the first mistakes</b> instead of 24 %, and the solver gets <b>91 % of new problems right</b> instead of 43 %. <a href="#compare">Pick a problem</a> and see it for yourself.</dd>
+              <dd>The whole way, run on a small scale. The reward model finds <b>73 % of the first mistakes</b> instead of 24 %, and the solver gets <b>91 % of new problems right</b> instead of 43 %. Where a right answer can be luck, <a href="#luck">points for the answer alone teach it to guess</a>. <a href="#compare">Pick a problem</a> and see it for yourself.</dd>
             </div>
           </dl>
         </div>
@@ -123,7 +126,7 @@
           <h2>The project, explained</h2>
           <p class="part__line">What the problem is, how it is solved, and what comes out of it. With a voice, and with captions.</p>
           <div class="told">
-            <video controls playsinline preload="none" width="1920" height="1080" poster="assets/explained.jpg?v=d9a49c21" src="assets/explained.mp4?v=d9a49c21"></video>
+            <video controls playsinline preload="none" width="1920" height="1080" poster="assets/explained.jpg?v=a5158d73" src="assets/explained.mp4?v=a5158d73"></video>
             <button type="button" aria-label="Play the video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i></button>
           </div>
         </section>
@@ -207,7 +210,7 @@
           <p class="fine">Reward: 1 point for a right answer, and up to 1 more for the steps before the first mistake that the reward model finds. Blue: a step that the reward model calls right. Red: the first one that it calls wrong. Click a solution to read it.</p>
 
           <h3 class="part__sub" id="learnedTitle">What should the solver get points for?</h3>
-          <p class="part__line">The right answer alone is already a good teacher. Points for the steps are easy to get wrong: they have to count real progress, and the mistakes have to be found. Choose a line to compare. With “+ share of right steps” and the slider at 20 updates, you can watch the solver take the easy way out.</p>
+          <p class="part__line">In these sums, the right answer alone is already a good teacher. Points for the steps are easy to get wrong: they have to count real progress, and the mistakes have to be found. Choose a line to compare. With “+ share of right steps” and the slider at 20 updates, you can watch the solver take the easy way out.</p>
           <div class="learned">
             <figure>
               <figcaption>New problems solved, in per cent</figcaption>
@@ -231,6 +234,34 @@
             <div><h4>What nobody sees stays</h4><p>The reward model finds 94 % of the solutions that stop too early, but only 49 % of the wrong calculations. As the only judge, it leaves the solver at 45 %, with wrong calculations. A calculator at its side makes it 65 %, and a check that finds every mistake 73 %. That is as good as the answer alone, 72 %.</p></div>
           </div>
           <p class="fine">Thin lines: runs that differ only in the random seed. Thick lines: their average. The bars show what goes wrong first in the solutions of all runs. The dots and the solution on the right belong to the first one. The two reasons are about the sums of 20 numbers.</p>
+        </section>
+
+        <section class="part" id="luck">
+          <h2>4. When the answer can be luck, the steps have to count</h2>
+          <p class="part__line">A sum hardly ever comes out right by chance. So here are the same sums as questions for yes or no, where guessing is right every other time. Two solvers practise on the same problems: one gets points for the answer only, the other also for its progress.</p>
+          <div class="pick">
+            <div class="seg" id="luckRun" role="group" aria-label="Which of the trainings"></div>
+            <div class="pick__row">
+              <button type="button" class="pick__go" id="luckBack" aria-label="The question before"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg></button>
+              <div class="pick__all" id="luckPick" role="group" aria-label="Question"></div>
+              <button type="button" class="pick__go" id="luckNext" aria-label="The next question"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg></button>
+            </div>
+          </div>
+          <p class="pick__problem"><b id="luckProblem"></b> <span>Answer: <span id="luckAnswer"></span></span></p>
+          <div class="luck">
+            <article><h3>Before the training</h3><ol class="written" id="luckBeforeSteps"></ol><p id="luckBeforeSays"></p></article>
+            <article><h3>Points for the answer only</h3><ol class="written" id="luckAnswerSteps"></ol><p id="luckAnswerSays"></p></article>
+            <article><h3>Points for answer and progress</h3><ol class="written" id="luckBothSteps"></ol><p id="luckBothSays"></p></article>
+          </div>
+          <div class="luck__all">
+            <figure><figcaption>All calculations right</figcaption><div id="luckWorked"></div></figure>
+            <figure><figcaption>Right answers</figcaption><div id="luckAnswers"></div></figure>
+          </div>
+          <div class="reasons">
+            <div><h4>A guess earns as much as work</h4><p>With points for the answer only, a guess earns as much as a calculation and is shorter to write. After 60 updates, not one of the 300 solutions has all its calculations right, in any of the three trainings. The right answers that are left are luck.</p></div>
+            <div><h4>What earns no point is left to luck</h4><p>Progress counts the additions, not the last line that compares the sum with the number. Training 2 has learned it all the same: 79 % of its answers are right. Training 1 is still at a coin toss. Training 3 writes the same sentence under every calculation, true or not.</p></div>
+          </div>
+          <p class="fine">The curves are averages of three trainings with each reward, and the bands reach from the lowest to the highest. They count 300 new questions. The 12 that can be chosen follow each other, at the place where their results are closest to those of all. A line after the first mistake is dim, because it builds on it.</p>
         </section>
 
         <section class="part" id="search">
@@ -335,7 +366,7 @@
     </div>
     <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js" integrity="sha384-cMkvdD8LoxVzGF/RPUKAcvmm49FQ0oxwDF3BGKtDXcEc+T1b2N+teh/OJfpU0jr6" crossorigin="anonymous"></script>
     <script defer id="katex" src="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/contrib/auto-render.min.js" integrity="sha384-hCXGrW6PitJEwbkoStFjeJxv+fSOOQKOPbJxSfM6G5sWZjAyWhXiTIIAmQqnlLlh" crossorigin="anonymous"></script>
-    <script type="module" src="demo/app.js?v=5"></script>
+    <script type="module" src="demo/app.js?v=6"></script>
     <script type="module" src="demo/told.js?v=1"></script>
   </body>
 </html>

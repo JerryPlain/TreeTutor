@@ -11,7 +11,7 @@ export const make = (tag, name = "", ...inside) => {
   element.append(...inside);
   return element;
 };
-export const load = async (name) => (await fetch(new URL(`data/${name}.json?v=4`, import.meta.url))).json();
+export const load = async (name) => (await fetch(new URL(`data/${name}.json?v=6`, import.meta.url))).json();
 
 const TICK = '<path d="M3.6 8.3l3 3.1 5.9-6.7"/>';
 const CROSS = '<path d="M4.4 4.4l7.2 7.2M11.6 4.4l-7.2 7.2"/>';

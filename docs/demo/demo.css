@@ -1334,3 +1334,56 @@ section#compare {
     font-size: 16px;
   }
 }
+
+/* ---- when the answer can be luck */
+.luck {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px 44px;
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid rgb(255 255 255 / 0.24);
+}
+.luck h3 {
+  margin: 0 0 14px;
+  font-size: 21px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.luck .written {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.luck__says {
+  margin: 14px 0 0;
+  font-size: 17.5px;
+}
+.luck__says b {
+  font-weight: 600;
+}
+.luck__all {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 36px 72px;
+  margin-top: 48px;
+}
+.luck__all figure {
+  margin: 0;
+}
+.luck__all figcaption {
+  margin-bottom: 14px;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ink);
+}
+@media (max-width: 1080px) {
+  .luck,
+  .luck__all {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.luck__all .chart__key {
+  gap: 8px 22px;
+  font-size: 15px;
+}

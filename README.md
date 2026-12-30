@@ -27,6 +27,10 @@ TreeTutor trains a model that finds the place, without labels from human annotat
 2. **Fine-tuning makes a process reward model (PRM).** It reads a solution step by step and points at the first mistake.
 3. **Post-training (GRPO) makes a better solver.** The solver practises, the reward model marks its solutions, and what is better than average is written more often.
 
+**Is it worth marking the steps?** Not always: where a right answer cannot be luck, points for the answer alone train the solver just as well. Where it can, they teach it to guess.
+On questions for yes or no, the solver stops calculating, and the share of solutions with only right calculations falls from 36 to 0 %. With points for the steps it rises to 85 %
+([below](#when-the-answer-can-be-luck-the-steps-have-to-count)).
+
 ## What each part changes
 
 The reward model has two uses: it can guide a search while a problem is being solved, and it can train the solver.
@@ -157,6 +161,7 @@ python scripts/small_search.py --solver http://localhost:8000/v1 --prm http://lo
 | `--reward exact` | an exact check in place of the reward model |
 | `--out-of own` | points for the share of right steps, not for progress |
 | `--calculate` | a calculator helps the reward model: a step that is calculated wrong is wrong |
+| `--question larger` | the same sums as questions for yes or no; needs a reward model from step 1 with the same option |
 
 `--generation-config vllm` matters. Without it, the server quietly uses the model's own settings, and one of them is a penalty for repeated words, which spoils sums.
 It was run with Python 3.12, vLLM 0.36 and TRL 1.20.
@@ -213,7 +218,22 @@ fills the page with lines like `74 = 74`. So the second point is for progress: t
 **The solver keeps the mistakes that nobody sees.** The reward model finds 94 % of the solutions that stop too early, but only 49 % of the wrong calculations. As the only judge, it leaves the solver at 45 %. With a calculator at
 its side it is 65 %, and with a check that finds every mistake 73 %.
 
-**In sums, the answer alone teaches just as well**: 72 %. A sum hardly ever comes out right by chance, so a right answer already says that the steps are right. Where it can be luck, the steps should matter more; that is still open.
+**In sums, the answer alone teaches just as well**: 72 %. A sum hardly ever comes out right by chance, so a right answer already says that the steps are right. The next experiment takes that away.
+
+### When the answer can be luck, the steps have to count
+
+The same sums of 12 numbers, asked for yes or no: *is the sum larger than 38?* The number is at most five away from the sum, and a guess is right every other time. The whole way was run again: a new tree search
+over 1,000 such questions, a new reward model (it finds 72 % of the first mistakes, 33 % before the fine-tuning), and three trainings of the solver with each reward.
+
+<p align="center"><img src="docs/assets/luck.png" width="100%" alt="(a) The share of solutions with all calculations right, during 100 GRPO updates. It starts at 36 per cent. With points for the answer only it falls to 0 after 40 updates, in all three trainings. With points for answer and progress it rises to 85. (b) Right answers. They start at 47 per cent. With points for the answer only they stay at a coin toss: 51, 49 and 48. With points for answer and progress, one training rises to 79, the other two stay at 50 and 48. (c) One of the questions. Before the training the first line is wrong. After the training with points for the answer only, the fourth line is wrong, the solver arrives at 96, writes that 96 is not larger than 38, and its answer no is right by luck. After the training with points for progress, all twelve lines are right."/></p>
+
+**Points for the answer teach guessing.** A guess earns as much as a calculation and is shorter. After 60 updates, not one of the 300 solutions has all its calculations right, in any of the three trainings. The solver writes 4 to
+8 lines where 12 are needed, and it is right as often as a coin.
+
+**Points for progress keep the work honest.** The solutions with only right calculations rise from 36 to 84, 86 and 85 %.
+
+**What earns no point of its own is left to luck.** Progress counts the additions, but not the last line, which compares the sum with the number. One training has learned it all the same, and its right answers rise from 47 to 79 %. One is
+still at a coin toss. And one has ended with the same sentence under every calculation: *79 is not larger than 81, so the answer is yes.*
 
 <details>
 <summary><b>Every run</b></summary>
@@ -242,8 +262,19 @@ its side it is 65 %, and with a check that finds every mistake 73 %.
 | … and progress, exact check | 87.3, 94.0, 90.7 | 80.0, 75.3, 75.0, 71.3, 65.0 |
 | the share of right steps, without the answer | 0, 0, 0 | 0, 0, 0 |
 
-One training is 100 updates, 16 problems per update and 8 solutions per problem, with a learning rate of 2 · 10⁻⁶. The last row is what happens without a point for the answer: the solver writes one line, `19 - 3 = 16`, and is done.
+One training is 100 updates, 16 problems per update and 8 solutions per problem, with a learning rate of 2 · 10⁻⁶. The last row of the table is what happens without a point for the answer: the solver writes one line, `19 - 3 = 16`, and is done.
 An answer counts as right with or without the `\boxed{}` that the prompt asks for. In the training, only a boxed one earns the point.
+
+The questions for yes or no, 12 numbers, three trainings with each reward:
+
+| | before | points for the answer only | … and progress, reward model and calculator |
+|---|:---:|:---:|:---:|
+| right answer, and every line right (chosen as the measure before the runs) | 15.7 | 0.0, 0.0, 0.0 | 42.3, 67.0, 0.3 |
+| all calculations right, whatever the last line says | 36 | 0.0, 0.0, 0.0 | 84.3, 86.3, 85.3 |
+| right answers | 46.7 | 50.7, 48.0, 48.7 | 50.3, 79.0, 48.0 |
+| lines written per question | 10.5 | 7.9, 4.1, 5.4 | 12.1, 12.2, 12.2 |
+
+The tree search wrote 38,328 steps for these questions. Of the 1,276 solutions with a right answer, the judge found a wrong step in 1,133: here a right answer says almost nothing, and the label rule leaves these solutions out.
 
 </details>
 
@@ -260,6 +291,7 @@ Before the fine-tuning, the same model has an average F1 of 32.6 (<a href="https
 
 - **Small scale.** The numbers of this repository come from sums and a model with half a billion parameters. Whether it reaches the paper's scores on ProcessBench is open: all the parts are here, it takes more GPU time.
 - **Only problems with a known answer.** The label rule needs it, so proofs and open questions are out of reach. The judge can be wrong as well, and the answer catches only a part of its errors.
+- **Every step needs a point.** The last line of the yes-or-no questions earns none of its own, and two of three trainings have not learned it. A reward that counts the conclusion as a step, too, is the obvious next try.
 - **Progress that nobody can count.** A sum of 20 numbers needs 19 additions, but nobody knows how many steps a competition problem takes. The search can estimate it: a step is progress if the chance
   of a right answer goes up. [Rewarding Progress](https://arxiv.org/abs/2410.08146) trains reward models on exactly this.
 - **The next round.** The better solver makes other mistakes, so it should write new trees, and the reward model should learn from them again. This is the dashed arrow in the figure.
