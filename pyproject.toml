@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "treetutor"
 version = "0.1.0"
-description = "Tree-guided process reward modeling and post-training for step-level reasoning: tree search (MCTS) writes and labels the data, a process reward model (PRM) learns from it, and GRPO trains the solver."
+description = "Trains a language model to solve maths problems step by step. Monte Carlo tree search creates and labels the data, a process reward model (PRM) learns from it, and GRPO trains the solver with its scores."
 readme = "README.md"
 license = "MIT"
 authors = [{name = "Shijie Zhou"}]

@@ -72,16 +72,16 @@ export function trees(all) {
       : ["Nothing to calculate in this step."])); // prettier-ignore
     const verdict = node.verdict === 1 ? "correct" : "incorrect";
     const use = used(node)
-      ? make("p", `sheet__use ${node.verdict === 1 ? "ours" : "other"}`, `Training example of ${node.verdict === 1 ? "a right step" : "a mistake"}`)
-      : make("p", "sheet__use", `Not used: ${node.use}`);
+      ? make("p", `sheet__use ${node.verdict === 1 ? "ours" : "other"}`, `Training example of ${node.verdict === 1 ? "a correct step" : "a mistake"}`)
+      : make("p", "sheet__use", `Not used: ${node.use.replace("right", "correct")}`);
     const outcome = used(node)
-      ? [make("p", "", `The model reads the problem, ${before.length ? `the ${before.length === 1 ? "step" : `${before.length} steps`} before, ` : ""}and this step. It learns to answer with the judge's reason and `), make("p", "sheet__answer", make("b", node.verdict === 1 ? "ours" : "other", `\\boxed{${verdict}}`))]
-      : [make("p", "", "Nothing. Some verdict on this way may be wrong, or it builds on a mistake.")];
+      ? [make("p", "", `The reward model reads the problem${before.length ? `, the ${before.length === 1 ? "earlier step" : `${before.length} earlier steps`}` : ""} and this step. It learns to answer with the reason of the judge model and `), make("p", "sheet__answer", make("b", node.verdict === 1 ? "ours" : "other", `\\boxed{${verdict}}`))]
+      : [make("p", "", "This step is not used, because a verdict in this solution may be wrong or because the step builds on a mistake.")];
     $("treeSheet").replaceChildren(
       make("h3", "", `Step ${node.depth}`), use, step,
-      make("h4", "", "The calculator says"), calculator,
-      make("h4", "", "The judge says ", mark(node.verdict === 1), ` ${verdict}`), reason,
-      make("h4", "", "What becomes of it"), ...outcome,
+      make("h4", "", "Calculator (SymPy)"), calculator,
+      make("h4", "", "Judge model ", mark(node.verdict === 1), ` ${verdict}`), reason,
+      make("h4", "", "Use for the training"), ...outcome,
     ); // prettier-ignore
     $("treeSheet").scrollTop = 0;
   };

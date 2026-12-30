@@ -1,18 +1,19 @@
-/* "Then it teaches the solver": eight real solutions to one problem with their rewards, and what the solver has learned. */
+/* "Training the solver": eight real solutions to one problem with their rewards, and what the solver has learned. */
 import { $, make, mark, minus, plain, thousands } from "./page.js";
 
-/* What the solver gets points for, who checks the steps, colour and dashes of the line */
+/* What is rewarded, who checks the steps, colour and dashes of the line */
 const REWARDS = {
-  answer: ["the answer", "", "var(--ink)", ""],
-  both: ["+ share of right steps", "reward model", "var(--gold)", ""],
-  exact: ["+ share of right steps", "exact check", "var(--gold)", "9 5"],
-  far_exact: ["+ number of right steps", "exact check", "var(--other)", "9 5"],
-  work_prm: ["+ real progress", "reward model", "var(--ours)", ""],
-  work_both: ["+ real progress", "reward model, calculator", "var(--ours)", "16 4 3 4"],
-  work_exact: ["+ real progress", "exact check", "var(--ours)", "9 5"],
-  steps: ["only the share of right steps", "reward model", "var(--text)", "2 5"],
+  answer: ["the answer only", "", "var(--ink)", ""],
+  both: ["+ share of correct steps", "reward model", "var(--gold)", ""],
+  exact: ["+ share of correct steps", "exact check", "var(--gold)", "9 5"],
+  far_exact: ["+ number of correct steps", "exact check", "var(--other)", "9 5"],
+  work_prm: ["+ progress", "reward model", "var(--ours)", ""],
+  work_both: ["+ progress", "reward model and calculator", "var(--ours)", "16 4 3 4"],
+  work_exact: ["+ progress", "exact check", "var(--ours)", "9 5"],
+  steps: ["only the share of correct steps", "reward model", "var(--text)", "2 5"],
 };
-const GOES_WRONG = ["no mistake", "stops too early", "a wrong number", "a wrong calculation"]; // as in solver.json
+const GOES_WRONG = ["no mistake", "stops too early", "wrong number", "wrong calculation"]; // as in solver.json
+const COUNT = ["None", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "All"]; // of eight
 const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length;
 /* One line of a solution: right, wrong, or not judged (null) */
 const written = (step, verdict) => make("li", verdict === null ? "is-off" : "", verdict === null ? make("i") : mark(verdict), make("span", "", plain(step)));
@@ -65,7 +66,7 @@ export function solver(data) {
       bar.style.setProperty("--gain", spread ? gain / spread : 0);
       const button = make("button", "", make("em", "", String(i + 1)), dots, mark(s.right), make("b", "", rewards[i].toFixed(2)), bar, make("span", "eight__gain", signed(gain)));
       button.type = "button";
-      button.setAttribute("aria-label", `Solution ${i + 1}: reward ${rewards[i].toFixed(2)}, ${signed(gain)} against the average`);
+      button.setAttribute("aria-label", `Solution ${i + 1}: reward ${rewards[i].toFixed(2)}, ${signed(gain)} compared with the average`);
       button.onclick = () => {
         row = i;
         sheet();
@@ -73,14 +74,14 @@ export function solver(data) {
       return make("li", "", button);
     }));
     const right = solutions.filter((s) => s.right).length;
-    // a solution that gives up early and still gets many points for its few right steps
+    // a solution that gives up early and still gets a high reward for its few correct steps
     const terms = problem.split(/[+-]/).length;
     const short = reward === "answer" ? -1 : solutions.findIndex((s) => !s.right && s.truth === s.steps.length - 1 && s.steps.length < terms / 2 && s.reward >= 0.75);
     $("groupSays").replaceChildren(
       ...(spread < 1e-6
-        ? [make("b", "other", `All eight get ${average.toFixed(2)}. `), "None is better than the average, so the solver learns nothing from this problem."]
-        : [make("b", "", `The average is ${average.toFixed(2)}. `), `${right ? `${right} of the eight answers ${right > 1 ? "are" : "is"} right. ` : "None of the eight answers is right, but some went wrong later than others. "}The solver will write what is above the average more often, and what is below it less often.`]), // prettier-ignore
-      ...(short < 0 ? [] : [make("span", reward === "both" ? "gold" : "ours", ` Solution ${short + 1} stops after ${solutions[short].steps.length - 1} steps and ${reward === "both" ? "still gets" : "gets only"} ${rewards[short].toFixed(2)}${reward === "both" ? ": a trap, see below" : ""}.`)]), // prettier-ignore
+        ? [make("b", "other", `All eight solutions get ${average.toFixed(2)}. `), "None is better than the average, so the solver learns nothing from this problem."]
+        : [make("b", "", `The average is ${average.toFixed(2)}. `), `${right ? `${COUNT[right]} of the eight answers ${right > 1 ? "are" : "is"} correct. ` : "None of the eight answers is correct, but some solutions make their first mistake later than others. "}The solver will write the solutions above the average more often, and those below it less often.`]), // prettier-ignore
+      ...(short < 0 ? [] : [make("span", reward === "both" ? "gold" : "ours", ` Solution ${short + 1} stops after ${solutions[short].steps.length - 1} steps${reward === "both" ? ` and still gets ${rewards[short].toFixed(2)}, although its answer is wrong` : `. These steps contain ${solutions[short].done[0] || "none"} of the ${solutions[short].done[1]} additions that the problem needs, so its reward is ${rewards[short].toFixed(2)}`}.`)]), // prettier-ignore
     );
     row = Math.min(row, solutions.length - 1);
     sheet();
@@ -98,18 +99,19 @@ export function solver(data) {
       return line;
     });
     const total = s.steps.length;
-    const good = s.mistake < 0 ? total : s.mistake;
-    const point = s.right ? "1 for the right answer" : s.bare ? "0 for an answer without its box" : "0 for the wrong answer";
+    const found = s.mistake < 0 ? "" : `The reward model finds a mistake in line ${s.mistake + 1}. `;
+    const [work, needed] = [Math.min(...s.done), s.done[1]]; // additions done before it, and those that the problem needs
+    const point = s.right ? "1 for the correct answer" : s.bare ? "0 for an answer outside the box" : "0 for the wrong answer";
     const says = s.bare && (reward === "answer" || s.mistake < 0)
-      ? "The answer is right, but it does not stand in the box that the prompt asks for. In the training that earns 0 points."
+      ? "The answer is correct, but it is not in the box that the prompt asks for. In the training, the reward is therefore 0."
       : reward === "answer"
-      ? `Only the answer counts: ${s.right ? "right, 1 point" : "wrong, 0 points"}.`
+      ? `Only the answer counts. It is ${s.right ? "correct, so the reward is 1" : "wrong, so the reward is 0"}.`
       : s.mistake < 0 && !s.right
-        ? "The answer is wrong, but the reward model finds no mistake. So it has missed one, and the solution gets 0 points."
+        ? "The answer is wrong, but the reward model finds no mistake. It must have missed one, so the reward is 0."
         : reward === "both"
-          ? `${point}, and ${good}/${total} for the ${good} of ${total} steps before the first mistake${s.mistake < 0 ? " (there is none)" : ""}: ${s.reward.toFixed(2)}.`
-          : `${point}, and ${Math.min(...s.done)}/${s.done[1]} because the steps before the first mistake do ${Math.min(...s.done)} of the ${s.done[1]} additions that the problem needs: ${worth(s).toFixed(2)}.`; // prettier-ignore
-    const truth = reward === "answer" || s.truth === s.mistake ? "" : s.truth < 0 ? " In truth there is no mistake." : ` In truth the first mistake is in line ${s.truth + 1}.`;
+          ? `${found}The reward is ${s.reward.toFixed(2)}: ${point}, and ${found ? s.mistake : total}/${total} because ${found ? `${s.mistake || "none"} of the ${total} steps come before this line` : `the reward model accepts all ${total} steps`}.`
+          : `${found}The reward is ${worth(s).toFixed(2)}: ${point}, and ${work}/${needed} because ${work === needed ? "all" : `${work || "none"} of the`} ${needed} additions that the problem needs are done ${found ? "before this line" : "without a mistake"}.`; // prettier-ignore
+    const truth = reward === "answer" || s.truth === s.mistake ? "" : s.truth < 0 ? " In fact, there is no mistake." : ` In fact, the first mistake is in line ${s.truth + 1}.`;
     $("groupSheet").replaceChildren(make("h3", "", `Solution ${row + 1}`), make("ol", "written", ...lines), make("p", "", says, make("b", "gold", truth)));
   }
 
@@ -148,7 +150,7 @@ export function solver(data) {
       button.append(make("span", "", name, ...(checked ? [make("em", "", checked)] : [])), make("b", "", `${now.toFixed(0)} %`), bar);
       button.type = "button";
       button.setAttribute("aria-pressed", kind === learner);
-      button.setAttribute("aria-label", `Points for ${name}${checked ? `, checked by: ${checked}` : ""}: ${now.toFixed(0)} % right answers. ${data[length].mistakes[kind][updates.indexOf(update)].map((share, i) => `${GOES_WRONG[i]}: ${share.toFixed(0)} %`).join(", ")}`);
+      button.setAttribute("aria-label", `Reward for ${name}${checked ? `, checked by: ${checked}` : ""}: ${now.toFixed(0)} % correct answers. ${data[length].mistakes[kind][updates.indexOf(update)].map((share, i) => `${GOES_WRONG[i]}: ${share.toFixed(0)} %`).join(", ")}`);
       button.onclick = () => {
         learner = kind;
         learned();
@@ -182,7 +184,7 @@ export function solver(data) {
     $("testAnswer").textContent = minus(problems[problem][1]);
     const [steps, mistake, right] = solutions[learner][place][problem];
     $("testSolution").replaceChildren(...steps.map((step, k) => written(step, mistake < 0 || k <= mistake ? k !== mistake : null)));
-    $("testSays").replaceChildren(make("b", right ? "ours" : "other", right ? "Right." : "Wrong."), ` ${right ? (mistake < 0 ? "Every step is right." : `But line ${mistake + 1} is not, so this was luck.`) : mistake < 0 ? "No step is wrong, but the end is missing." : `The first mistake is in line ${mistake + 1}.`}`); // prettier-ignore
+    $("testSays").replaceChildren(make("b", right ? "ours" : "other", right ? "Correct answer." : "Wrong answer."), ` ${right ? (mistake < 0 ? "All steps are correct as well." : `Line ${mistake + 1} is wrong, however, so it was luck.`) : mistake < 0 ? "No step is wrong, but the end is missing." : `The first mistake is in line ${mistake + 1}.`}`); // prettier-ignore
   }
   $("solved").onclick = ({ target }) => {
     if (!target.dataset.i) return;
@@ -213,7 +215,7 @@ export function solver(data) {
     length = value;
     start();
   });
-  pick($("rewardPick"), [["answer", "Answer alone"], ["both", "Answer + share of right steps"], ["work", "Answer + real progress"]], reward, (value) => {
+  pick($("rewardPick"), [["answer", "Answer only"], ["both", "Answer + share of correct steps"], ["work", "Answer + progress"]], reward, (value) => {
     reward = value;
     group();
   });

@@ -1,4 +1,4 @@
-/* "When the answer can be luck": one question before the training and after it, with points for the answer only or for progress as well. */
+/* "Yes/no questions": one question before the training and after it, with a reward for the answer only or for the progress as well. */
 import { lineChart } from "./chart.js";
 import { $, make, mark, minus, plain } from "./page.js";
 
@@ -8,7 +8,7 @@ const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length;
 export function luck(data) {
   const { problems, before, after, updates, shares } = data;
   let at = data.first;
-  let run = 0; // which of the trainings
+  let run = 0; // which of the training runs
 
   const button = (words, label, pressed) => {
     const element = make("button", "", words);
@@ -29,7 +29,7 @@ export function luck(data) {
   $("luckPick").replaceChildren(...problems.map((_, i) => button(String(i + 1), `Question ${i + 1}`, () => go(i))));
   $("luckBack").onclick = () => go(at - 1);
   $("luckNext").onclick = () => go(at + 1);
-  $("luckRun").replaceChildren(...after.both.map((_, i) => button(`Training ${i + 1}`, `Training ${i + 1}`, () => ((run = i), show()))));
+  $("luckRun").replaceChildren(...after.both.map((_, i) => button(`Run ${i + 1}`, `Training run ${i + 1}`, () => ((run = i), show()))));
 
   /* A solution, checked line by line. What follows the first mistake is dim, because it builds on it. */
   function solution(name, [steps, wrong, right]) {
@@ -38,7 +38,7 @@ export function luck(data) {
       return make("li", judged ? "" : "is-off", judged ? mark(i !== wrong) : make("i"), make("span", "", plain(step)));
     }));
     const words = right
-      ? wrong < 0 ? ["Right answer,", " and every line is right."] : ["Right answer,", ` but line ${wrong + 1} is wrong: luck.`] // prettier-ignore
+      ? wrong < 0 ? ["Correct answer,", " and every line is correct."] : ["Correct answer by luck.", ` Line ${wrong + 1} is wrong.`] // prettier-ignore
       : wrong < 0 ? ["No answer.", ""] : ["Wrong answer.", ` The first mistake is in line ${wrong + 1}.`]; // prettier-ignore
     const says = $(`luck${name}Says`);
     says.className = `luck__says ${right && wrong < 0 ? "ours" : right ? "gold" : "other"}`;
@@ -72,6 +72,6 @@ export function luck(data) {
       })),
       flat,
     });
-  chart("luckWorked", "worked", "The share of solutions with all calculations right, during the training");
-  chart("luckAnswers", "answers", "The share of right answers, during the training", [{ name: "coin toss", color: "var(--muted)", y: 50 }]);
+  chart("luckWorked", "worked", "The share of solutions with only correct calculations, during the training");
+  chart("luckAnswers", "answers", "The share of correct answers, during the training", [{ name: "guessing", color: "var(--muted)", y: 50 }]);
 }

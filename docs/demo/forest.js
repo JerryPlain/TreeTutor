@@ -129,7 +129,7 @@ export class Forest {
     if (kind === "expand") for (const [id] of paths) note(id, search.nodes[id].report, this.colour({ id, judged: 1 }));
     if (kind === "backup") {
       for (const path of paths) this.views[path.at(-1)].told = 1;
-      for (const id of paths.flat()) note(id, `value ${value(search.nodes[id]).toFixed(2)}`, COLOURS.gold);
+      for (const id of paths.flat()) note(id, `Q = ${value(search.nodes[id]).toFixed(2)}`, COLOURS.gold);
     }
   }
   setShape(shape) {

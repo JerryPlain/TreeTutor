@@ -14,7 +14,7 @@ export function decision() {
     const { search } = state;
     $("whereOut").textContent = c().toFixed(1);
     $("whereNext").disabled = state.busy || search.root.closed;
-    if (search.root.closed) return $("whereSays").replaceChildren("Every way has been tried. Take a new problem.");
+    if (search.root.closed) return $("whereSays").replaceChildren("All branches are finished. Choose a new problem.");
     const { node, scores } = search.select(c());
     forest.focus = new Set(search.ids(node));
     const longest = 2 + 3 * Math.sqrt(Math.log(search.root.visits + 1) / 2); // room for the largest bonus of the slider
@@ -24,7 +24,7 @@ export function decision() {
         bar.style.setProperty("--value", `${(100 * (value + 1)) / longest}%`);
         bar.style.setProperty("--bonus", `${(100 * curiosity) / longest}%`);
         const row = make("div", `where__row${id === chosen ? " is-on" : ""}`, make("span", "", search.nodes[id].text), bar, make("span", "where__sum", minus((value + curiosity).toFixed(2))));
-        row.title = `went well ${minus(value.toFixed(2))}, seldom tried ${curiosity.toFixed(2)}, visits ${search.nodes[id].visits}`;
+        row.title = `Q = ${minus(value.toFixed(2))}, N = ${search.nodes[id].visits}, exploration term ${curiosity.toFixed(2)}`;
         return row;
       });
       return make("div", "", make("h4", "", names[depth]), ...rows);
@@ -32,8 +32,8 @@ export function decision() {
     const last = scores.at(-1);
     const picked = last.level.find((entry) => entry.id === last.chosen);
     const best = Math.max(...last.level.map((entry) => entry.value));
-    const why = last.level.length === 1 ? "It is the only way on from there." : picked.value === best ? "It has gone best so far." : "It has not gone best so far, but it has been tried less often.";
-    $("whereSays").replaceChildren("The next round goes on from ", make("b", "", search.nodes[last.chosen].text), `. ${why}`);
+    const why = last.level.length === 1 ? "It is the only step that can still be continued there." : picked.value === best ? "It has the highest Q so far." : "Another step has a higher Q, but this one has been tried less often.";
+    $("whereSays").replaceChildren("The next round continues from ", make("b", "", search.nodes[last.chosen].text), `. ${why}`);
   };
   const phase = (kind) => [...$("whereMoves").children].forEach((li, i) => li.classList.toggle("is-on", ["select", "expand", "solve", "backup"][i] === kind));
   const quiet = () => {
@@ -125,9 +125,9 @@ export function dials() {
   };
   const of = (part, whole) => Math.round((100 * part) / Math.max(1, whole));
   const settings = [
-    { id: "K", key: "children", says: (m) => [`Eight rounds write `, make("b", "", `${Math.round(m.steps / m.trees)} steps`), ` on average. More ways to compare, but each of them has to be solved to the end.`] },
-    { id: "Slips", key: "slips", percent: true, says: (m) => [make("b", "ours", `${of(m.right, m.ends)} %`), " of the answers are right. Of 100 written steps, ", make("b", "other", `${of(m.mistakes, m.steps)}`), ` ${of(m.mistakes, m.steps) === 1 ? "is a mistake" : "are mistakes"} to learn from.${m.mistakes ? "" : " Without mistakes there is nothing to compare."}`] },
-    { id: "Overlooks", key: "overlooks", percent: true, says: (m) => ["Of 100 mistakes the judge misses ", make("b", "gold", String(of(m.missed, m.made))), ". ", make("b", "", `${of(m.dropped, m.ends)} %`), " of the solutions are thrown away, because their answer does not fit the verdicts."] },
+    { id: "K", key: "children", says: (m) => [`Eight rounds write `, make("b", "", `${Math.round(m.steps / m.trees)} steps`), ` on average. A larger K gives more steps to compare, but each of them has to be continued to an answer.`] },
+    { id: "Slips", key: "slips", percent: true, says: (m) => [make("b", "ours", `${of(m.right, m.ends)}\u00a0%`), " of the answers are correct. Of 100 written steps, ", make("b", "other", `${of(m.mistakes, m.steps)}`), ` ${of(m.mistakes, m.steps) === 1 ? "becomes a training example of a mistake" : "become training examples of mistakes"}.${m.mistakes ? "" : " Without mistakes, the reward model has nothing to learn."}`] },
+    { id: "Overlooks", key: "overlooks", percent: true, says: (m) => ["The judge model misses ", make("b", "gold", String(of(m.missed, m.made))), " of 100 mistakes. ", make("b", "", `${of(m.dropped, m.ends)}\u00a0%`), " of the solutions are not used, because their answer does not fit the verdicts."] },
   ]; // prettier-ignore
   for (const { id, key, percent, says } of settings) {
     const forest = new Forest($(`dial${id}`));

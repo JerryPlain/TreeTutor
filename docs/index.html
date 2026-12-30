@@ -4,9 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>TreeTutor: Tree-Guided Process Reward Modeling and Post-Training for Step-Level Reasoning</title>
-    <meta name="description" content="A tree search writes and labels training data, a process reward model learns from it to find the first wrong step, and GRPO trains the solver. Pick a problem and compare: before and after the fine-tuning, the tree search and the post-training." />
+    <meta name="description" content="TreeTutor trains a process reward model on solutions that a tree search writes and checks, and uses it to train the solver with GRPO. The page compares the models before and after the training on real problems." />
     <meta property="og:title" content="TreeTutor: Tree-Guided Process Reward Modeling and Post-Training for Step-Level Reasoning" />
-    <meta property="og:description" content="A tree search writes and labels training data, a process reward model learns from it to find the first wrong step, and GRPO trains the solver." />
+    <meta property="og:description" content="TreeTutor trains a process reward model on solutions that a tree search writes and checks, and uses it to train the solver with GRPO." />
     <meta property="og:image" content="https://jerryplain.github.io/TreeTutor/assets/film.png" />
     <meta name="theme-color" content="#0e141c" />
     <link rel="icon" href="https://jerryplain.github.io/assets/img/sz-mark.svg" type="image/svg+xml" />
@@ -20,16 +20,16 @@
     <script type="importmap">
       {
         "imports": {
-          "./demo/compare.js": "./demo/compare.js?v=5",
-          "./demo/forest.js": "./demo/forest.js?v=5",
+          "./demo/compare.js": "./demo/compare.js?v=6",
+          "./demo/forest.js": "./demo/forest.js?v=6",
           "./demo/chart.js": "./demo/chart.js?v=6",
-          "./demo/inside.js": "./demo/inside.js?v=5",
-          "./demo/luck.js": "./demo/luck.js?v=6",
+          "./demo/inside.js": "./demo/inside.js?v=6",
+          "./demo/luck.js": "./demo/luck.js?v=7",
           "./demo/mcts.js": "./demo/mcts.js?v=5",
           "./demo/page.js": "./demo/page.js?v=6",
-          "./demo/solver.js": "./demo/solver.js?v=5",
+          "./demo/solver.js": "./demo/solver.js?v=6",
           "./demo/training.js": "./demo/training.js?v=5",
-          "./demo/trees.js": "./demo/trees.js?v=5"
+          "./demo/trees.js": "./demo/trees.js?v=6"
         }
       }
     </script>
@@ -50,28 +50,28 @@
         <div class="hero">
           <div>
             <h1>TreeTutor</h1>
-            <p class="hero__line">Tree-Guided Process Reward Modeling and Post-Training for Step-Level Reasoning</p>
-            <a class="watch" href="#video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i>Watch it explained <span>2:59</span></a>
+            <p class="hero__line">A language model learns to solve maths problems step by step, from solutions that a tree search writes and checks.</p>
+            <a class="watch" href="#video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i>Watch the video <span>2:59</span></a>
           </div>
           <dl class="story">
             <div>
-              <dt>Why</dt>
-              <dd>A language model solves a problem in many steps. If the answer is wrong, <b>nobody knows which step broke it</b>, and asking human annotators to check every step is slow and expensive.</dd>
+              <dt>Motivation</dt>
+              <dd>A language model solves a maths problem in many steps, and one wrong step is usually enough to make the answer wrong. The answer does not show <b>which step was the mistake</b>, and checking every step by hand is slow and expensive.</dd>
             </div>
             <div>
               <dt>Goal</dt>
-              <dd>Train a process reward model (PRM) that <b>finds the first wrong step</b>, from examples that a tree search writes and checks by itself. Then let it teach the model that solves the problems.</dd>
+              <dd>Train a process reward model (PRM) that <b>finds the first mistake</b> in a solution, with examples that a tree search writes and checks automatically. The PRM then provides the reward for training the solver, the model that solves the problems.</dd>
             </div>
             <div>
-              <dt>Outcome</dt>
-              <dd>The whole way, run on a small scale. The reward model finds <b>73 % of the first mistakes</b> instead of 24 %, and the solver gets <b>91 % of new problems right</b> instead of 43 %. Where a right answer can be luck, <a href="#luck">points for the answer alone teach it to guess</a>. <a href="#compare">Pick a problem</a> and see it for yourself.</dd>
+              <dt>Result</dt>
+              <dd>In a <a href="#compare">small run with sums</a>, the reward model finds <b>73&nbsp;% of the first mistakes</b> instead of 24&nbsp;%, and the solver solves <b>91&nbsp;% of new problems</b> instead of 43&nbsp;%. A reward for the answer alone works about equally well for sums, but for <a href="#luck">yes/no questions</a> it teaches the solver to guess.</dd>
             </div>
           </dl>
         </div>
 
         <section class="part" id="compare">
-          <h2>Pick a problem and compare</h2>
-          <p class="part__line">The reward model learns to find the first mistake. It has two uses: to guide a tree search, or to train the solver. Choose a problem and see what changes. The bars count all 300 new problems.</p>
+          <h2>Before and after the training</h2>
+          <p class="part__line">The reward model learns to find the first mistake in a solution. After that, it can guide a tree search on new problems, or it can train the solver. Choose a problem to compare the results. The bars show the results on all 300 new problems.</p>
           <div class="pick">
             <div class="seg" id="cmpLength" role="group" aria-label="How many numbers a problem adds up"></div>
             <div class="pick__row">
@@ -83,7 +83,7 @@
           <p class="pick__problem"><b id="cmpProblem"></b> <span>= <span id="cmpAnswer"></span></span></p>
           <div class="cmp" id="cmp">
             <article class="cmp__part cmp__part--judged">
-              <header><h3>Fine-tuning</h3><p>The reward model reads a solution and has to point at the first mistake.</p></header>
+              <header><h3>Fine-tuning</h3><p>The reward model reads a solution and has to find the first mistake.</p></header>
               <div class="cmp__head"><h4>A solution</h4><h4>Before</h4><h4>After</h4></div>
               <ol class="cmp__lines" id="cmpMarks"></ol>
               <div class="cmp__foot"><span>First mistake</span><p id="cmpMarks_before"></p><p id="cmpMarks_after"></p></div>
@@ -95,7 +95,7 @@
               </div>
             </article>
             <article class="cmp__part cmp__part--grown">
-              <header><h3>Tree search <span>MCTS</span></h3><p>The same solver, but the reward model reads along. Where it finds a mistake, the search goes back and tries other next steps.</p></header>
+              <header><h3>Tree search <span>MCTS</span></h3><p>The solver is the same, but the reward model checks every step. When it finds a mistake, the search goes back and tries other next steps.</p></header>
               <div class="cmp__head"><h4>In one go</h4><h4>Tree search</h4></div>
               <div class="cmp__body"><div class="cmp__tree" id="cmpAlone"></div><div class="cmp__tree" id="cmpTree"></div><p class="cmp__tip" id="cmpTip" hidden></p></div>
               <div class="cmp__foot"><p id="cmpAloneSays"></p><p id="cmpTreeSays"></p></div>
@@ -107,7 +107,7 @@
               </div>
             </article>
             <article class="cmp__part">
-              <header><h3>Post-training <span>GRPO</span></h3><p>The solver practises, and the reward model marks its solutions. Then it solves the problem in one go.</p></header>
+              <header><h3>Post-training <span>GRPO</span></h3><p>The solver is trained with the reward model. After that, it solves the problem in one go, without a search.</p></header>
               <div class="cmp__head"><h4>Before</h4><h4>After</h4></div>
               <div class="cmp__body"><ol class="cmp__lines" id="cmpBefore"></ol><ol class="cmp__lines" id="cmpAfter"></ol></div>
               <div class="cmp__foot"><p id="cmpBeforeSays"></p><p id="cmpAfterSays"></p></div>
@@ -123,8 +123,8 @@
         </section>
 
         <section class="part" id="video">
-          <h2>The project, explained</h2>
-          <p class="part__line">What the problem is, how it is solved, and what comes out of it. With a voice, and with captions.</p>
+          <h2>Video</h2>
+          <p class="part__line">The video explains the problem, the method and the results. It has a voice and captions.</p>
           <div class="told">
             <video controls playsinline preload="none" width="1920" height="1080" poster="assets/explained.jpg?v=a5158d73" src="assets/explained.mp4?v=a5158d73"></video>
             <button type="button" aria-label="Play the video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i></button>
@@ -132,11 +132,11 @@
         </section>
 
         <section class="part" id="data">
-          <h2>1. The tree search writes the training data</h2>
-          <p class="part__line">A wrong answer does not say which step was the mistake, and marking every step by hand takes many people. So a model solves the same problem in many ways, as a tree: a step is good when right answers follow from it. A calculator and a second model check every step as well. These are real trees, written by Qwen2.5-7B and judged by Qwen2.5-14B. Click a step to see its checks.</p>
+          <h2>1. Training data from a tree search</h2>
+          <p class="part__line">The reward model needs many examples of correct and wrong steps. In a Monte Carlo tree search (MCTS), the solver writes many solutions to the same problem, which share their first steps and form a tree. SymPy tests every calculation, and a larger language model, the judge model, decides whether the step is correct. These are real trees, written by Qwen2.5-7B and judged by Qwen2.5-14B. Click a step to see its checks.</p>
           <div class="keys keys--top">
             <div class="seg" id="treePick" role="group" aria-label="Problem"></div>
-            <button type="button" class="btn" id="treeAgain">Grow it again</button>
+            <button type="button" class="btn" id="treeAgain">Replay the search</button>
             <button type="button" class="btn keys__kept" id="treeKept" aria-pressed="false">Show only the training data</button>
           </div>
           <p class="tree__problem"><span>Problem</span> <b id="treeProblem"></b></p>
@@ -147,23 +147,24 @@
             </div>
             <aside class="sheet" id="treeSheet" aria-live="polite"></aside>
           </div>
-          <h3 class="part__sub">A step becomes an example only if the checks and the final answer agree</h3>
+          <h3 class="part__sub">Selection of the training data</h3>
+          <p class="part__line">The judge model also makes mistakes. For the training problems, however, the correct answer is known, so a solution is only used if the checks of its steps fit the answer.</p>
           <div class="cases">
-            <article><h4>Right answer, every step right</h4><svg data-case="1111" data-answer="1" data-kept="4"></svg><p><b class="ours">Every step is used</b> as an example of a right one.</p></article>
-            <article><h4>Wrong answer, a mistake found</h4><svg data-case="1101" data-answer="0" data-kept="3"></svg><p><b class="ours">Used up to the first mistake.</b> What follows builds on it.</p></article>
-            <article><h4>Right answer, a step judged wrong</h4><svg data-case="1011" data-answer="1" data-kept="0"></svg><p><b>Not used.</b> The judge may have been too strict.</p></article>
-            <article><h4>Wrong answer, nothing found</h4><svg data-case="1111" data-answer="0" data-kept="0"></svg><p><b>Not used.</b> A mistake was overlooked.</p></article>
+            <article><h4>Correct answer, all steps correct</h4><svg data-case="1111" data-answer="1" data-kept="4"></svg><p><b class="ours">All steps are used</b> as examples of correct steps.</p></article>
+            <article><h4>Wrong answer, a mistake found</h4><svg data-case="1101" data-answer="0" data-kept="3"></svg><p><b class="ours">The steps up to the first mistake are used.</b> Later steps build on it.</p></article>
+            <article><h4>Correct answer, a step judged wrong</h4><svg data-case="1011" data-answer="1" data-kept="0"></svg><p><b>Nothing is used.</b> The judge model may have been too strict.</p></article>
+            <article><h4>Wrong answer, no mistake found</h4><svg data-case="1111" data-answer="0" data-kept="0"></svg><p><b>Nothing is used.</b> The judge model has missed a mistake.</p></article>
           </div>
         </section>
 
         <section class="part" id="training">
-          <h2>2. The reward model learns to find the mistake</h2>
-          <p class="part__line">The checks above need the right answer, and in a new problem, nobody knows it. So a small model learns from the examples to mark steps by itself. This is the run behind the numbers above: the problems are sums of 12 numbers, and the solver and the reward model are both Qwen2.5-0.5B. The fine-tuning takes a few minutes on one GPU.</p>
+          <h2>2. Training the reward model</h2>
+          <p class="part__line">For a new problem, the correct answer is not known. A small language model is therefore fine-tuned on the selected examples to recognise wrong steps by itself. The numbers below are from our small run with sums of 12 numbers, in which the solver and the reward model are both Qwen2.5-0.5B. The fine-tuning takes a few minutes on one GPU.</p>
           <ol class="flow">
             <li><b id="tProblems"></b><span>problems</span></li>
-            <li><b id="tSteps"></b><span>steps written and checked in the trees</span></li>
-            <li><b id="tLabelled"></b><span>steps with a label that can be trusted</span></li>
-            <li><b id="tExamples"></b><span>examples to learn from, half of them mistakes</span></li>
+            <li><b id="tSteps"></b><span>steps written and checked</span></li>
+            <li><b id="tLabelled"></b><span>steps whose checks fit the final answer</span></li>
+            <li><b id="tExamples"></b><span>training examples, half of them mistakes</span></li>
           </ol>
           <div class="learn">
             <figure>
@@ -176,23 +177,23 @@
               </div>
             </figure>
             <figure>
-              <figcaption><b>Fine-tuning</b> How far off its answers are (loss)<output id="curveAt"></output></figcaption>
-              <svg id="curve" class="curve" role="img" aria-label="The loss falls quickly while the model learns"></svg>
+              <figcaption><b>Fine-tuning</b> Loss during the training<output id="curveAt"></output></figcaption>
+              <svg id="curve" class="curve" role="img" aria-label="The loss of the reward model falls quickly during the fine-tuning"></svg>
             </figure>
           </div>
-          <h3 class="part__sub">At full size, as published</h3>
-          <p class="part__line">TreeTutor follows the method of the GroundedPRM paper. There, a model with 7 billion parameters learns from 40,000 such examples. Its test is ProcessBench: in solutions to competition problems, find the first wrong step.</p>
+          <h3 class="part__sub">Published results at full scale</h3>
+          <p class="part__line">The following numbers are published results of GroundedPRM, whose method TreeTutor follows, and were not measured with this repository. A model with 7 billion parameters is trained on up to 40,000 examples. In the test, ProcessBench, it has to find the first wrong step in solutions to maths problems.</p>
           <div class="duels">
-            <div class="duel"><h3>Before and after <span>average F1 on ProcessBench</span></h3><p class="ours" style="--v: 79.4"><b>39.7</b><em>after fine-tuning on searched examples</em><i></i></p><p class="other" style="--v: 65.2"><b>32.6</b><em>the same model before</em><i></i></p></div>
-            <div class="duel"><h3>Searched, or labelled by human annotators <span>40,000 examples</span></h3><p class="ours" style="--v: 79.4"><b>39.7</b><em>tree search and checks</em><i></i></p><p class="other" style="--v: 78"><b>39.0</b><em>human annotation (PRM800K)</em><i></i></p></div>
-            <div class="duel"><h3>Searched, or labelled by human annotators <span>10,000 examples</span></h3><p class="ours" style="--v: 70"><b>35.0</b><em>tree search and checks</em><i></i></p><p class="other" style="--v: 51.8"><b>25.9</b><em>human annotation (PRM800K)</em><i></i></p></div>
+            <div class="duel"><h3>Before and after the fine-tuning <span>average F1 on ProcessBench</span></h3><p class="ours" style="--v: 79.4"><b>39.7</b><em>after fine-tuning on 40,000 examples</em><i></i></p><p class="other" style="--v: 65.2"><b>32.6</b><em>the same model before</em><i></i></p></div>
+            <div class="duel"><h3>Labels from the tree search or from humans <span>40,000 examples</span></h3><p class="ours" style="--v: 79.4"><b>39.7</b><em>tree search and checks</em><i></i></p><p class="other" style="--v: 78"><b>39.0</b><em>human annotation (PRM800K)</em><i></i></p></div>
+            <div class="duel"><h3>Labels from the tree search or from humans <span>10,000 examples</span></h3><p class="ours" style="--v: 70"><b>35.0</b><em>tree search and checks</em><i></i></p><p class="other" style="--v: 51.8"><b>25.9</b><em>human annotation (PRM800K)</em><i></i></p></div>
           </div>
-          <p class="fine">These three are not results of this repository. Sources: Zhang et al., <a href="https://arxiv.org/abs/2510.14942">GroundedPRM</a>, tables 2 and 3; for the model before, Qwen2.5-7B-Instruct, Zheng et al., <a href="https://arxiv.org/abs/2412.06559">ProcessBench</a>, table 3 (majority of eight answers; with a single greedy answer it reaches 36.8, table 9).</p>
+          <p class="fine">Sources: Zhang et al., <a href="https://arxiv.org/abs/2510.14942">GroundedPRM</a>, tables 2 and 3; for the model before, Qwen2.5-7B-Instruct, Zheng et al., <a href="https://arxiv.org/abs/2412.06559">ProcessBench</a>, table 3 (majority of eight answers; with a single greedy answer it reaches 36.8, table 9).</p>
         </section>
 
         <section class="part" id="solver">
-          <h2>3. The solver learns from the reward model</h2>
-          <p class="part__line">The solver writes eight solutions to one problem, and each gets a reward. Is a reward good or bad? Other methods, like PPO, train a second network to tell. GRPO simply compares with the average of the eight: what is better will be written more often, what is worse less often. These are the real solutions of the first update.</p>
+          <h2>3. Training the solver</h2>
+          <p class="part__line">The solver is trained with reinforcement learning. It writes eight solutions to a problem, and the method GRPO compares the reward of each one with the average. Better solutions are then written more often, and worse ones less often. PPO, the other common method, would need a second large network to predict the expected reward. The solutions below are from the first update.</p>
           <div class="keys keys--top">
             <div class="seg" id="lengthPick" role="group" aria-label="How many numbers a problem adds up"></div>
             <div class="seg" id="rewardPick" role="group" aria-label="What the reward looks at"></div>
@@ -201,26 +202,26 @@
           <p class="tree__problem"><span>Compute</span> <b id="groupProblem"></b></p>
           <div class="eight">
             <div>
-              <div class="eight__head" aria-hidden="true"><span></span><span>The steps</span><span>Answer</span><span>Reward</span><span>Against the average</span></div>
+              <div class="eight__head" aria-hidden="true"><span></span><span>Steps</span><span>Answer</span><span>Reward</span><span>Minus the average</span></div>
               <ol class="eight__rows" id="groupRows"></ol>
               <p class="eight__says" id="groupSays" aria-live="polite"></p>
             </div>
             <aside class="eight__sheet" id="groupSheet" aria-live="polite"></aside>
           </div>
-          <p class="fine">Reward: 1 point for a right answer, and up to 1 more for the steps before the first mistake that the reward model finds. Blue: a step that the reward model calls right. Red: the first one that it calls wrong. Click a solution to read it.</p>
+          <p class="fine">The reward is 1 for a correct answer, plus up to 1 for the steps before the first mistake. The reward model has judged the blue steps correct and the red one wrong. Click a solution to read it.</p>
 
-          <h3 class="part__sub" id="learnedTitle">What should the solver get points for?</h3>
-          <p class="part__line">In these sums, the right answer alone is already a good teacher. Points for the steps are easy to get wrong: they have to count real progress, and the mistakes have to be found. Choose a line to compare. With “+ share of right steps” and the slider at 20 updates, you can watch the solver take the easy way out.</p>
+          <h3 class="part__sub" id="learnedTitle">Comparison of rewards</h3>
+          <p class="part__line">For these sums, a reward for the answer alone already works well. An additional reward for the steps is about equally good if it measures the progress and if the mistakes are found reliably. Other versions do harm. With “+ share of correct steps” and the slider at 20 updates, for example, most solutions stop too early.</p>
           <div class="learned">
             <figure>
               <figcaption>New problems solved, in per cent</figcaption>
               <svg id="learned" class="curve" role="img" aria-label="The share of new problems that the solver solves, during the training, for each kind of reward"></svg>
-              <p class="learners__head"><span>Points for</span><span>Solved</span></p>
+              <p class="learners__head"><span>Reward for</span><span>Solved</span></p>
               <ul class="learners" id="learners"></ul>
               <p class="learners__key" id="wrongKey"></p>
             </figure>
             <div>
-              <label class="slide"><span>Look at the solver</span><output id="updateOut"></output><input type="range" id="updateIn" /></label>
+              <label class="slide"><span>Solver</span><output id="updateOut"></output><input type="range" id="updateIn" /></label>
               <p class="learned__count"><b class="ours" id="solvedCount"></b><span id="solvedAll"></span></p>
               <div class="dots__grid learned__dots" id="solved" role="img"></div>
               <p class="spot__problem learned__problem"><span>Compute</span> <b id="testProblem"></b> <span>= <span id="testAnswer"></span></span></p>
@@ -230,15 +231,15 @@
             </div>
           </div>
           <div class="reasons">
-            <div><h4>Count progress, not steps</h4><p>With points for the share of right steps, the solver learns to stop early: who writes less makes fewer mistakes. With points for their number, it fills the page with lines like 74 = 74. A sum of 20 numbers needs 19 additions. What should count is how many of them are done before the first mistake.</p></div>
-            <div><h4>What nobody sees stays</h4><p>The reward model finds 94 % of the solutions that stop too early, but only 49 % of the wrong calculations. As the only judge, it leaves the solver at 45 %, with wrong calculations. A calculator at its side makes it 65 %, and a check that finds every mistake 73 %. That is as good as the answer alone, 72 %.</p></div>
+            <div><h4>Reward for the progress</h4><p>If the share of correct steps is rewarded, the solver learns to stop early, because short solutions contain fewer mistakes. If their number is rewarded, it adds useless lines such as 74 = 74. The progress avoids this, because it counts how many of the 19 necessary additions are done before the first mistake.</p></div>
+            <div><h4>Detection of the mistakes</h4><p>The reward model finds 94&nbsp;% of the solutions that stop too early, but only 49&nbsp;% of the wrong calculations. With the reward model alone, the solver therefore reaches 45&nbsp;%, and with a calculator in addition 65&nbsp;%. With a check that finds every mistake, it reaches 73&nbsp;%, about as much as with a reward for the answer alone (72&nbsp;%).</p></div>
           </div>
-          <p class="fine">Thin lines: runs that differ only in the random seed. Thick lines: their average. The bars show what goes wrong first in the solutions of all runs. The dots and the solution on the right belong to the first one. The two reasons are about the sums of 20 numbers.</p>
+          <p class="fine">Thin lines are single runs with different random seeds, and thick lines are their averages. The bars show the first mistakes in the solutions of all runs, while the dots and the solution on the right belong to the first run. The two explanations above refer to sums of 20 numbers.</p>
         </section>
 
         <section class="part" id="luck">
-          <h2>4. When the answer can be luck, the steps have to count</h2>
-          <p class="part__line">A sum hardly ever comes out right by chance. So here are the same sums as questions for yes or no, where guessing is right every other time. Two solvers practise on the same problems: one gets points for the answer only, the other also for its progress.</p>
+          <h2>4. Yes/no questions</h2>
+          <p class="part__line">A wrong calculation hardly ever leads to the correct sum. In a yes/no question, however, a guess is correct half of the time. We therefore asked for the same sums in this form and trained the solver again, with a reward for the answer only and, for comparison, with a reward for the answer and the progress.</p>
           <div class="pick">
             <div class="seg" id="luckRun" role="group" aria-label="Which of the trainings"></div>
             <div class="pick__row">
@@ -250,37 +251,37 @@
           <p class="pick__problem"><b id="luckProblem"></b> <span>Answer: <span id="luckAnswer"></span></span></p>
           <div class="luck">
             <article><h3>Before the training</h3><ol class="written" id="luckBeforeSteps"></ol><p id="luckBeforeSays"></p></article>
-            <article><h3>Points for the answer only</h3><ol class="written" id="luckAnswerSteps"></ol><p id="luckAnswerSays"></p></article>
-            <article><h3>Points for answer and progress</h3><ol class="written" id="luckBothSteps"></ol><p id="luckBothSays"></p></article>
+            <article><h3>Reward for the answer only</h3><ol class="written" id="luckAnswerSteps"></ol><p id="luckAnswerSays"></p></article>
+            <article><h3>Reward for answer and progress</h3><ol class="written" id="luckBothSteps"></ol><p id="luckBothSays"></p></article>
           </div>
           <div class="luck__all">
-            <figure><figcaption>All calculations right</figcaption><div id="luckWorked"></div></figure>
-            <figure><figcaption>Right answers</figcaption><div id="luckAnswers"></div></figure>
+            <figure><figcaption>All calculations correct</figcaption><div id="luckWorked"></div></figure>
+            <figure><figcaption>Correct answers</figcaption><div id="luckAnswers"></div></figure>
           </div>
           <div class="reasons">
-            <div><h4>A guess earns as much as work</h4><p>With points for the answer only, a guess earns as much as a calculation and is shorter to write. After 60 updates, not one of the 300 solutions has all its calculations right, in any of the three trainings. The right answers that are left are luck.</p></div>
-            <div><h4>What earns no point is left to luck</h4><p>Progress counts the additions, not the last line that compares the sum with the number. Training 2 has learned it all the same: 79 % of its answers are right. Training 1 is still at a coin toss. Training 3 writes the same sentence under every calculation, true or not.</p></div>
+            <div><h4>Reward for the answer only</h4><p>A guess earns as much as a calculation and is shorter to write. After 60 updates, none of the 300 solutions has all its calculations correct, in any of the three runs. About half of the answers are still correct, as with guessing.</p></div>
+            <div><h4>Reward for answer and progress</h4><p>About 85&nbsp;% of the solutions contain only correct calculations. The last line, which compares the sum with the number, gets no reward of its own. In run 2, the solver has learned it anyway, and 79&nbsp;% of its answers are correct. In run 1 it still guesses, and in run 3 it almost always writes the same kind of sentence, whether it is true or not.</p></div>
           </div>
-          <p class="fine">The curves are averages of three trainings with each reward, and the bands reach from the lowest to the highest. They count 300 new questions. The 12 that can be chosen follow each other, at the place where their results are closest to those of all. A line after the first mistake is dim, because it builds on it.</p>
+          <p class="fine">The curves are averages of three runs with each reward on 300 new questions, and the bands reach from the lowest to the highest run. The 12 questions above are neighbours in the test set, chosen where their results are closest to those of all 300. Lines after the first mistake are dim, because they build on it.</p>
         </section>
 
         <section class="part" id="search">
-          <h2>A closer look: where does the search go on?</h2>
-          <p class="part__line">It cannot try everything. A step is worth going on from if it has gone well from there so far, or if it has hardly been tried. Each candidate gets a bar made of both, and the longest bar wins.</p>
+          <h2>How the tree search chooses the next step</h2>
+          <p class="part__line">The search cannot try every step. For each one, it counts the results that the step has received so far (<i>N</i>) and stores their average (<i>Q</i>), a value between −1 and 1. The UCT rule prefers steps with a high <i>Q</i>, but also steps with a small <i>N</i>, because these have rarely been tried. Each bar below adds up the two parts, and the search follows the longest bars.</p>
           <div class="lab where">
             <div>
               <div class="stage lab__stage"><canvas id="whereTree" role="img" aria-label="A small search tree. The gold path leads to the step where the next round goes on."></canvas></div>
               <ol class="where__moves" id="whereMoves">
                 <li><b>Select</b> Follow the longest bars down to a step.</li>
-                <li><b>Expand and check</b> Write other next steps there.</li>
+                <li><b>Expand and check</b> Write new next steps there and check them.</li>
                 <li><b>Simulate</b> Write on from each of them until there is an answer.</li>
-                <li><b>Backpropagate</b> Give every step on the way the result: +1 or −1.</li>
+                <li><b>Backpropagate</b> Pass the result back to every step on the path, and update <i>Q</i> and <i>N</i>.</li>
               </ol>
             </div>
             <aside>
               <p class="spot__problem"><span>Compute</span> <b id="whereProblem"></b></p>
-              <label class="slide"><span>Curiosity <i>c</i></span><output id="whereOut"></output><input type="range" id="whereCuriosity" min="0" max="3" step="0.1" value="1.4" /><em>Slide it, and watch the gold parts and the choice change.</em></label>
-              <p class="where__key"><span class="is-value">it has gone well</span><span class="is-bonus">it has seldom been tried</span></p>
+              <label class="slide"><span>Exploration <i>c</i></span><output id="whereOut"></output><input type="range" id="whereCuriosity" min="0" max="3" step="0.1" value="1.4" /><em>A larger value favours steps that have rarely been tried.</em></label>
+              <p class="where__key"><span class="is-value">good results (high <i>Q</i>)</span><span class="is-bonus">rarely tried (small <i>N</i>)</span></p>
               <div class="where__bars" id="whereBars"></div>
               <p class="where__says" id="whereSays" aria-live="polite"></p>
               <div class="keys">
@@ -289,47 +290,47 @@
               </div>
             </aside>
           </div>
-          <h3 class="part__sub">Three more settings</h3>
+          <h3 class="part__sub">Effect of three settings</h3>
           <div class="dials">
             <figure>
-              <figcaption>How many next steps at one place? <i>K</i></figcaption>
+              <figcaption>Next steps per expansion <i>K</i></figcaption>
               <div class="stage"><canvas id="dialK" aria-hidden="true"></canvas></div>
               <label class="slide"><span>Next steps</span><output id="outK"></output><input type="range" id="inK" min="1" max="5" step="1" value="3" /></label>
               <p id="saysK" aria-live="polite"></p>
             </figure>
             <figure>
-              <figcaption>How often does the solver make a mistake?</figcaption>
+              <figcaption>Mistakes of the solver</figcaption>
               <div class="stage"><canvas id="dialSlips" aria-hidden="true"></canvas></div>
-              <label class="slide"><span>Steps that go wrong</span><output id="outSlips"></output><input type="range" id="inSlips" min="0" max="0.5" step="0.05" value="0.25" /></label>
+              <label class="slide"><span>Wrong steps</span><output id="outSlips"></output><input type="range" id="inSlips" min="0" max="0.5" step="0.05" value="0.25" /></label>
               <p id="saysSlips" aria-live="polite"></p>
             </figure>
             <figure>
-              <figcaption>How often does the judge miss a mistake?</figcaption>
+              <figcaption>Mistakes missed by the judge model</figcaption>
               <div class="stage"><canvas id="dialOverlooks" aria-hidden="true"></canvas></div>
-              <label class="slide"><span>Mistakes that it misses</span><output id="outOverlooks"></output><input type="range" id="inOverlooks" min="0" max="0.5" step="0.05" value="0.2" /></label>
+              <label class="slide"><span>Missed mistakes</span><output id="outOverlooks"></output><input type="range" id="inOverlooks" min="0" max="0.5" step="0.05" value="0.2" /></label>
               <p id="saysOverlooks" aria-live="polite"></p>
             </figure>
           </div>
-          <p class="fine">All of this runs in your browser. It is the search of the repository, with a toy that adds up numbers in place of the language model. The sentences are averages over 80 trees. On the right, a gold ring marks a missed mistake, and dim steps are not used.</p>
+          <p class="fine">This section runs in the browser. It uses the search of the repository, but a small program that adds numbers takes the place of the language model. The sentences are averages over 80 trees. In the third figure, a gold ring marks a missed mistake, and dim steps are not used.</p>
         </section>
 
         <section class="part" id="parts">
-          <h2>What is in the repository</h2>
+          <h2>Contents of the repository</h2>
           <dl class="parts">
-            <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/src/treetutor/search.py">Tree search</a></dt><dd>Monte Carlo tree search over the steps of a solution, for any model behind an OpenAI-style server.</dd></div>
-            <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/src/treetutor/claims.py">Calculator check</a></dt><dd>A step is restated as claims, and SymPy tests them in a process of its own with a time limit.</dd></div>
-            <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/src/treetutor/verify.py">Judge</a></dt><dd>A second model reads the step and the report, and gives a reason and a verdict.</dd></div>
-            <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/src/treetutor/dataset.py">Label rule and data</a></dt><dd>From trees to balanced examples, without any problem that also appears in the test sets.</dd></div>
-            <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/src/treetutor/prm800k.py">Human labels</a></dt><dd>PRM800K in exactly the same form, to compare with.</dd></div>
-            <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/configs/train.yaml">Training</a></dt><dd>The settings to fine-tune a 7B model, and <a href="https://github.com/JerryPlain/TreeTutor/blob/main/scripts/small_solver.py">the small run</a> of this page.</dd></div>
-            <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/src/treetutor/processbench.py">Test</a></dt><dd>ProcessBench: find the first wrong step in solutions of other models.</dd></div>
+            <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/src/treetutor/search.py">Tree search</a></dt><dd>Monte Carlo tree search over the steps of a solution, for any model with an OpenAI-compatible API.</dd></div>
+            <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/src/treetutor/claims.py">Calculator check</a></dt><dd>Every step is restated as claims, which SymPy tests in a separate process with a time limit.</dd></div>
+            <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/src/treetutor/verify.py">Judge model</a></dt><dd>A larger language model reads the step and the result of SymPy, and gives a reason and a verdict.</dd></div>
+            <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/src/treetutor/dataset.py">Selection of the data</a></dt><dd>Turns the trees into balanced training examples and leaves out all problems of the test sets.</dd></div>
+            <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/src/treetutor/prm800k.py">Human labels</a></dt><dd>The data set PRM800K in the same format, for comparison.</dd></div>
+            <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/configs/train.yaml">Training</a></dt><dd>Settings for fine-tuning a model with 7 billion parameters, and <a href="https://github.com/JerryPlain/TreeTutor/blob/main/scripts/small_solver.py">the small run</a> of this page.</dd></div>
+            <div><dt><a href="https://github.com/JerryPlain/TreeTutor/blob/main/src/treetutor/processbench.py">Test</a></dt><dd>ProcessBench, in which the model has to find the first wrong step in solutions of other models.</dd></div>
           </dl>
         </section>
 
         <section class="part blog" id="blog">
           <div>
-            <h2>Behind the project</h2>
-            <p class="part__line">Curious about the implementation details, the dead ends, and my thoughts on where this goes next? I am writing them up on my blog.</p>
+            <h2>Blog post</h2>
+            <p class="part__line">I am writing a blog post about the implementation, the attempts that did not work, and possible next steps.</p>
           </div>
           <a class="blog__go" href="https://jerryplain.github.io/blog/">
             <span>Visit my blog<svg viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" /></svg></span>
@@ -343,7 +344,7 @@
           <a href="https://jerryplain.github.io/RecoveryLadder/">
             <span class="more__pic"><img src="https://jerryplain.github.io/assets/img/projects/recoveryladder.jpg" alt="" loading="lazy" width="960" height="600" /></span>
             <b>RecoveryLadder</b>
-            <span>Rescuing robot policies that fail</span>
+            <span>Recovery of failed robot tasks</span>
           </a>
           <a href="https://jerryplain.github.io/DeepUS-Nav/">
             <span class="more__pic"><img src="https://jerryplain.github.io/assets/img/projects/deepus-nav.jpg" alt="" loading="lazy" width="960" height="600" /></span>

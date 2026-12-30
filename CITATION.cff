@@ -9,7 +9,7 @@ repository-code: "https://github.com/JerryPlain/TreeTutor"
 url: "https://jerryplain.github.io/TreeTutor/"
 license: MIT
 version: 0.1.0
-abstract: "TreeTutor goes the whole way from search to post-training of a language model, without human labels. Monte Carlo tree search writes many solutions to a problem, SymPy and a judge model check every step, and a label is kept only where the steps and the final answer agree. A process reward model learns from these labels, and then helps to train the solver with reinforcement learning (GRPO)."
+abstract: "TreeTutor trains a language model to solve maths problems step by step, without human labels. Monte Carlo tree search creates many solutions, SymPy and a judge model check every step, and a label is kept only if the steps and the final answer agree. A process reward model learns from these labels to find the first wrong step. Its scores are then used as rewards to train the solver with reinforcement learning (GRPO)."
 keywords:
   - "process reward model"
   - "monte carlo tree search"

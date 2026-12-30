@@ -1,4 +1,4 @@
-/* "Pick a problem and compare": one problem, and what each of the three parts of the project changes about it. */
+/* "Before and after the training": one problem, and what each of the three parts of the project changes about it. */
 import { $, make, mark, minus, plain, still } from "./page.js";
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -50,10 +50,10 @@ export function compare(data) {
     }
     const { steps, passed, right, sums, from_scratch: scratch } = data[n].searched;
     $("cmpWhyPrm").textContent = `in ${data[n].wrong_solutions} solutions with a mistake`;
-    $("cmpWhySearch").textContent = `${passed} solutions accepted, ${right} of them right`;
-    $("cmpWhySolver").textContent = `average of ${data[n].trainings} trainings`;
-    const words = passed - sums > passed / 2 ? ` ${passed - sums} of the ${passed} accepted solutions contain no sum at all, only words in which the reward model finds no mistake.` : "";
-    $("cmpFine").textContent = `The ${problems.length} problems follow each other among the 300, at the place where their results are closest to those of all. In the search and in the post-training, a calculator helps the reward model. The search writes ${Math.round(steps)} steps per problem on average, and if no solution is accepted, the first answer stays.${words} Starting again from scratch after every mistake, instead of going back, solves ${Math.round(scratch)} %. The bars for the fine-tuning count sampled solutions to 300 other problems.`;
+    $("cmpWhySearch").textContent = `${passed} solutions accepted, ${right} of them correct`;
+    $("cmpWhySolver").textContent = `average of ${data[n].trainings} training runs`;
+    const words = passed - sums > passed / 2 ? ` Of the ${passed} accepted solutions, ${passed - sums} contain no sum at all, only words in which the reward model finds no mistake.` : "";
+    $("cmpFine").textContent = `The ${problems.length} problems are neighbours in the test set, chosen where their results are closest to those of all 300. In the tree search and in the post-training, a calculator helps the reward model. The tree search writes ${Math.round(steps)} steps per problem on average, and if no solution is accepted, the first answer is kept.${words} If the solver starts from the beginning after every mistake instead of going back, it solves ${Math.round(scratch)}\u00a0%. The bars for the fine-tuning were measured on sampled solutions to 300 other problems.`;
     at = data[n].first;
     show();
   }
@@ -157,13 +157,13 @@ export function compare(data) {
       tree($("cmpTree"), { ...search, steps: search.steps.map(([parent, good, words]) => [parent, good ? "is-right" : "is-wrong", words]) }, rows);
     };
     grow();
-    says($("cmpAloneSays"), !!before.right, before.right ? "solved" : "a wrong answer");
-    says($("cmpTreeSays"), !!search.right, !search.path.length ? "first answer kept" : search.right ? "solved" : "a wrong answer");
+    says($("cmpAloneSays"), !!before.right, before.right ? "solved" : "wrong answer");
+    says($("cmpTreeSays"), !!search.right, !search.path.length ? "first answer kept" : search.right ? "solved" : "wrong answer");
 
     // 3. the solver
     for (const [place, one] of [["cmpBefore", before], ["cmpAfter", after]]) {
       solution($(place), one);
-      says($(`${place}Says`), !!one.right, one.right ? "solved" : "a wrong answer");
+      says($(`${place}Says`), !!one.right, one.right ? "solved" : "wrong answer");
     }
     read();
     $("cmp").classList.remove("is-new");
