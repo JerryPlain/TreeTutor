@@ -3,10 +3,10 @@
 \begin{document}
 \begin{paperfigure}
   % ---------------------------------------------------------------- (a) size of the training set
-  \node[title] at (0,4.95) {(a) Labels from tree search and from human annotators};
+  \node[title] at (0,4.95) {(a) \textbf{Labels from tree search and from human annotators}};
   \begin{scope}[shift={(0.95,0.75)}, x=2cm, y=0.24cm]  % F1 of 24 is the bottom of the axis
     \foreach \f in {25,30,35,40} {
-      \draw[line!60, line width=0.4pt] (0.55,\f-24) -- (4.45,\f-24);
+      \draw[line!60!paper, line width=0.4pt] (0.55,\f-24) -- (4.45,\f-24);
       \node[small, anchor=east] at (0.5,\f-24) {\f};
     }
     \draw[line width=0.6pt] (0.55,0) -- (4.45,0);
@@ -18,14 +18,14 @@
     \node[small, rotate=90, anchor=base] at (0.14,8.5) {average F1 on ProcessBench};
     \draw[soft, line width=1pt] (1,1.9) -- (2,8.7) -- (3,11.2) -- (4,15);
     \draw[correct, line width=1pt] (1,11) -- (2,12.4) -- (3,14) -- (4,15.7);
-    \foreach \x/\f/\side in {1/25.9/west, 2/32.7/north, 3/35.2/north} {
-      \fill[soft, draw=white, line width=0.6pt] (\x,\f-24) ++(-0.95mm,-0.95mm) rectangle ++(1.9mm,1.9mm);
-      \node[small, text=soft, anchor=\side, outer sep=1.3mm] at (\x,\f-24) {\f};
+    \foreach \x/\f/\side/\gap in {1/25.9/west/1.4, 2/32.7/north west/0.9, 3/35.2/north west/0.9} {
+      \fill[soft, draw=paper, line width=0.6pt] (\x,\f-24) ++(-0.95mm,-0.95mm) rectangle ++(1.9mm,1.9mm);
+      \node[small, text=soft, anchor=\side, outer sep=\gap mm] at (\x,\f-24) {\f};
     }
-    \fill[soft, draw=white, line width=0.6pt] (4,15) ++(-0.95mm,-0.95mm) rectangle ++(1.9mm,1.9mm);
+    \fill[soft, draw=paper, line width=0.6pt] (4,15) ++(-0.95mm,-0.95mm) rectangle ++(1.9mm,1.9mm);
     \node[small, text=soft, anchor=north, outer sep=1.3mm] at (4,15) {39.0};
     \foreach \x/\f in {1/35.0, 2/36.4, 3/38.0, 4/39.7} {
-      \fill[correct, draw=white, line width=0.6pt] (\x,\f-24) circle[radius=1.1mm];
+      \fill[correct, draw=paper, line width=0.6pt] (\x,\f-24) circle[radius=1.1mm];
       \node[small, text=correct, anchor=south] at (\x,\f-23.4) {\f};
     }
     \node[small, text=correct, anchor=west] at (0.62,14.9) {tree search (GroundedPRM)};
@@ -33,10 +33,10 @@
   \end{scope}
 
   % ---------------------------------------------------------------- (b) where the label comes from
-  \node[title] at (10.9,4.95) {(b) What the label is based on};
+  \node[title] at (10.9,4.95) {(b) \textbf{What the label is based on}};
   \draw[line width=0.6pt] (13.0,1.12) -- (13.0,4.5);
   \foreach \name/\f/\y/\tint in {
-    {steps and answer}/39.7/3.95/correct, {steps only}/35.0/2.81/correct!45, {answer only}/1.7/1.67/correct!45} {
+    {steps and answer}/39.7/3.95/correct, {steps only}/35.0/2.81/correct!45!paper, {answer only}/1.7/1.67/correct!45!paper} {
     \node[small, anchor=east] at (12.88,\y) {\name};
     \fill[\tint] (13.0,\y-0.24) rectangle (13.0+\f*0.09,\y+0.24);
     \node[small, anchor=west] at (13.06+\f*0.09,\y) {\f};

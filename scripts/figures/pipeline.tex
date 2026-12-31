@@ -1,136 +1,128 @@
-% The method in one figure, in plain words: docs/assets/pipeline. Built by draw_figures.py.
+% The whole pipeline in one figure: docs/assets/pipeline. Built by draw_figures.py. All numbers are from the run with sums of
+% 12 numbers in docs/results.md; the four solutions in (e) are the worked example of docs/method.md.
 \input{style}
+\input{parts}
+\tikzset{
+  stage name/.style={fill=paper, inner xsep=4pt, inner ysep=0pt, anchor=base west, font=\fontsize{9.6}{10.6}\selectfont},
+  part/.style={anchor=base west, inner sep=0pt, font=\fontsize{8.8}{9.8}\selectfont},
+}
+\newcommand{\more}[1]{\textcolor{soft}{\fontsize{7.4}{8.4}\selectfont\ \ #1}}
+\newcommand{\tight}{\medmuskip=2.6mu\thickmuskip=3.4mu}
 
-% One of the four moves of the search. #1 x of the root, #2 how much of the tree there is (1 to 4)
-\newcommand{\searchtree}[2]{%
-  \begin{scope}[shift={(#1,9.08)}]
-    \coordinate (q) at (0.1,0);
-    \coordinate (a) at (-0.42,-0.62); \coordinate (b) at (0.42,-0.62);
-    \coordinate (c) at (0.02,-1.24); \coordinate (d) at (0.74,-1.24);
-    \coordinate (e) at (-0.5,-1.9); \coordinate (f) at (0.02,-1.9); \coordinate (g) at (0.54,-1.9);
-    \coordinate (E) at (-0.5,-2.8); \coordinate (F) at (0.02,-2.8); \coordinate (G) at (0.54,-2.8);
-    \ifnum#2=1 \draw[focus!45, line width=3.2pt, line cap=round, line join=round] (q) -- (b) -- (c); \fi
-    \draw[edge] (q) -- (a) (q) -- (b) (b) -- (c) (b) -- (d);
-    \ifnum#2=2 \draw[focus!45, line width=3.2pt, line cap=round] (c) -- (e) (c) -- (f) (c) -- (g); \fi
-    \ifnum#2>1 \draw[edge] (c) -- (e) (c) -- (f) (c) -- (g); \fi
-    \ifnum#2=3 \draw[focus!45, line width=3.2pt, line cap=round] (e) -- (E) (f) -- (F) (g) -- (G); \fi
-    \ifnum#2>2 \draw[soft, line width=0.8pt, dash pattern=on 0.5pt off 1.7pt, line cap=round] (e) -- (E) (f) -- (F) (g) -- (G); \fi
-    \ifnum#2=4
-      \foreach \from/\to in {F/f, f/c, c/b, b/q} \draw[focus, line width=0.9pt, ->, shorten >=1.5mm, shorten <=1.5mm] (\from) -- (\to);
-      \foreach \from/\to in {E/e, e/c, G/g, g/c} \draw[focus, line width=0.9pt, ->, shorten >=1.5mm, shorten <=1.5mm] (\from) -- (\to);
-    \fi
-    \fill[ink] (q) circle[radius=0.95mm];
-    \bad{a} \good{b} \good{c} \bad{d}
-    \ifnum#2>1 \good{e} \good{f} \bad{g} \fi
-    \ifnum#2>2 \answer{correct}{E} \answer{correct}{F} \answer{mistake}{G} \fi
-    \ifnum#2=4 \foreach \end/\points/\colour in {E/+1/correct, F/+1/correct, G/-1/mistake}
-      \node[tiny text, text=\colour, anchor=base] at ($(\end)+(-0.03,-0.4)$) {$\points$}; \fi
+% One of the four moves of the search. #1 x of the root, #2 which move
+\newcommand{\move}[2]{%
+  \begin{scope}[shift={(#1,9.82)}]
+    \coordinate (q) at (0,0);
+    \foreach \n/\x in {1/-1.16, 2/0, 3/1.16} {
+      \coordinate (a\n) at (\x,-0.65); \coordinate (b\n) at (\x,-1.3); \coordinate (c\n) at (\x,-1.95);}
+    \ifnum#2=1 \draw[focus!55!paper, line width=4pt, line cap=round] (q) -- (a2); \fi
+    \foreach \n in {1,2,3} \draw[line, line width=0.8pt] (q) -- (a\n);
+    \ifnum#2=2 \foreach \n in {1,2,3} \draw[solver, line width=1.1pt] (a2) -- (b\n); \fi
+    \ifnum#2>2 \foreach \n in {1,2,3} \draw[line, line width=0.8pt] (a2) -- (b\n); \fi
+    \ifnum#2=3 \foreach \n in {1,2,3} \draw[solver, line width=1.4pt, dash pattern=on 0.1pt off 2.4pt, line cap=round] (b\n) -- (c\n); \fi
+    \ifnum#2=4 \foreach \from/\to in {c1/b1, c2/b2, c3/b3, b1/a2, b2/a2, b3/a2, a2/q}
+      \draw[focus, line width=1pt, ->, >={Stealth[length=1.7mm, width=1.5mm]}, shorten >=1.75mm, shorten <=1.7mm] (\from) -- (\to); \fi
+    \fill[ink] (q) circle[radius=1.2mm];
+    \no{a1}{1.15} \yes{a2}{1.15} \no{a3}{1.15}
+    \ifnum#2=1 \draw[focus, line width=1pt] (a2) circle[radius=2.05mm];
+      \foreach \n/\step/\value/\look in {1/{19 − 3 = 15}/{-0.5}/soft, 2/{19 − 3 = 16}/{1}/ink, 3/{19 + 3 = 22}/{-0.5}/soft} {
+        \node[note, text=ink] at ($(a\n)+(0,-0.47)$) {\step}; \node[note, text=\look] at ($(a\n)+(0,-0.76)$) {$\tight Q=\value$};} \fi
+    \ifnum#2>1 \yes{b1}{1.15} \no{b2}{1.15} \no{b3}{1.15} \fi
+    \ifnum#2=2 \foreach \n/\step in {1/{16 + 7 = 23}, 2/{16 + 7 = 24}, 3/{16 − 7 = 9}} \node[note, text=ink] at ($(b\n)+(0,-0.44)$) {\step}; \fi
+    \ifnum#2>2 \final{c1}{1.1}{correct} \final{c2}{1.1}{mistake} \final{c3}{1.1}{mistake} \fi
+    \ifnum#2=3 \foreach \n/\value in {1/23, 2/24, 3/9} \node[note, text=ink, anchor=base west] at ($(c\n)+(0.2,-0.085)$) {\value}; \fi
+    \ifnum#2=4 \foreach \n/\value/\look in {1/+1/correct, 2/−1/mistake, 3/−1/mistake}
+      \node[note, text=\look, anchor=base west] at ($(c\n)+(0.2,-0.085)$) {\value}; \fi
   \end{scope}}
-
-% The word under "answer"
-\newcommand{\outcome}[1]{\ifnum#1=1 \textcolor{correct}{right}\else \textcolor{mistake}{wrong}\fi}
-
-% A row of judged steps. #1 left, #2 y, #3 the verdicts, #4 name of the coordinates
-\newcommand{\steps}[4]{%
-  \edef\marklist{#3}%
-  \foreach \mark [count=\i from 0] in \marklist \coordinate (#4\i) at ($(#1,#2)+(0.42*\i,0)$);
-  \draw[edge] (#40) -- (#43);
-  \foreach \mark [count=\i from 0] in \marklist {\csname\mark\endcsname{#4\i}}}
 
 \begin{document}
 \begin{paperfigure}
-  % ---------------------------------------------------------------- (a) search
-  \node[title] at (0,9.65) {(a) Tree search: write many solutions};
-  \foreach \x/\part/\name/\what in {
-    0.85/1/Select/{the most\\promising step},
-    2.95/2/Expand/{the solver writes\\3 possible next steps},
-    5.05/3/Simulate/{it writes on until\\there is an answer},
-    7.2/4/Backpropagate/{every step above\\gets this score, too}} {
-    \searchtree{\x}{\part}
-    \node[small, anchor=base] at (\x+0.02,5.42) {\textbf{\name}};
-    \node[tiny text, dim, align=center, anchor=north] at (\x+0.02,5.31) {\what};
-  }
-  \node[small, anchor=west] at (1.08,9.13) {problem};
-  \foreach \x in {1.95,4.05,6.15} \draw[->, soft] (\x-0.13,7.45) -- ++(0.32,0);
-
-  % ---------------------------------------------------------------- (b) check
-  \node[title] at (9.2,9.65) {(b) Check every step};
-  \node[small, align=left, anchor=north west] at (9.17,9.3) {\emph{``The triangle has base 6 and}\\\emph{height 5: area $6\cdot 5/2=16$.''}};
-  \node[model, small, minimum width=15mm] (sympy) at (10.0,7.05) {\textbf{SymPy}\\[-1pt]{\fontsize{6.4}{7.4}\selectfont a calculator}};
-  \node[model, small, minimum width=19mm] (judge) at (12.1,5.72) {\textbf{Judge model}\\[-1pt]{\fontsize{5.6}{6.4}\selectfont DeepSeek-R1-}\\[-2pt]{\fontsize{5.6}{6.4}\selectfont Distill-Qwen-32B}};
-  \draw[flow] (10.0,8.5) -- (sympy);
-  \node[small, anchor=west] at (10.07,8.17) {calculated right?};
-  \node[tiny text, anchor=west] at (10.07,7.85) {\texttt{6*5/2 == 16}};
-  \draw[flow] (sympy.south) |- node[small, pos=0.75, above, align=center] {false,\\it is 15} (judge.west);
-  \draw[flow] (12.45,8.5) -- node[small, right, align=left, pos=0.55] {right idea?\\{\fontsize{6.4}{7.4}\selectfont $6\cdot 5/2$ fits}\\[-1pt]{\fontsize{6.4}{7.4}\selectfont a triangle}} ($(judge.north)+(0.35,0)$);
-  \coordinate (v) at (14.02,5.72);
-  \draw[flow] (judge.east) -- node[small, above, yshift=1pt] {wrong} (13.82,5.72);
-  \bad{v}
-
-  \draw[flow] (8.2,8.42) -- node[small, above, yshift=1pt] {each step} (9.1,8.42);
-
-  % ---------------------------------------------------------------- (c) label
-  \node[title] at (14.4,9.65) {(c) Keep the safe labels};
-  \draw[line width=0.7pt] (14.4,9.31) -- (19.1,9.31) (14.4,5.33) -- (19.1,5.33);
-  \draw[line width=0.4pt] (14.4,8.83) -- (19.1,8.83);
-  \node[small, anchor=base west] at (14.4,8.98) {verdicts}; \node[small, anchor=base west] at (16.2,8.98) {answer};
-  \node[small, anchor=base west] at (17.15,8.98) {used for training};
-  \foreach \marks/\result/\kept/\why [count=\n from 0] in {
-    {good,good,good,good}/1/{all steps}/{steps and answer agree},
-    {good,good,bad,open}/0/{first 3 steps}/{up to the mistake},
-    {good,good,good,good}/0/{nothing}/{a mistake was missed},
-    {good,bad,good,good}/1/{nothing}/{maybe a false alarm}} {
-    \steps{14.57}{8.38-0.86*\n}{\marks}{l}
-    \node[small, anchor=base west] at (16.2,8.3-0.86*\n) {\outcome{\result}};
-    \node[small, anchor=base west] at (17.15,8.42-0.86*\n) {\kept};
-    \node[tiny text, dim, anchor=base west] at (17.15,8.13-0.86*\n) {\why};
-  }
-
-  % ---------------------------------------------------------------- the signs
-  \begin{scope}[shift={(0,4.42)}, every node/.append style={tiny text, dim, anchor=base west}]
-    \coordinate (k1) at (0.15,0); \good{k1} \node at (0.32,-0.07) {right step};
-    \coordinate (k2) at (1.75,0); \bad{k2} \node at (1.92,-0.07) {wrong step};
-    \coordinate (k3) at (3.42,0); \open{k3} \node at (3.59,-0.07) {not judged};
-    \coordinate (k4) at (5.05,0); \answer{correct}{k4} \coordinate (k5) at (5.35,0); \answer{mistake}{k5}
-    \node at (5.52,-0.07) {right or wrong answer};
+  % ================================================================ stage I
+  \draw[stage] (0,3.84) rectangle (16.2,11.5);
+  \node[stage name] at (0.22,11.39) {\textbf{Stage I}\more{a reward model learns from the tree search}};
+  \fill[paper] (7.75,11.35) rectangle (15.95,11.65);
+  \begin{scope}[every node/.append style={note, anchor=base west}]
+    \yes{7.95,11.5}{0.9} \node at (8.14,11.42) {correct step}; \no{9.65,11.5}{0.9} \node at (9.84,11.42) {wrong step};
+    \blank{11.22,11.5}{0.9} \node at (11.41,11.42) {not checked}; \final{12.88,11.5}{0.9}{correct} \final{13.16,11.5}{0.9}{mistake} \node at (13.34,11.42) {correct or wrong answer};
   \end{scope}
 
-  % ---------------------------------------------------------------- (d) reward model
-  \begin{scope}[yshift=-2mm]
-  \node[title] at (14.4,3.95) {(d) Fine-tune the reward model};
-  \draw[flow] (18.95,5.53) -- node[small, left, xshift=-1pt, pos=0.42] {training examples} (18.95,3.6);
-  \node[small, align=left, anchor=north west] at (14.35,3.72) {sees: problem, steps so far, next step\\[1.5pt]learns to say: a reason, and $\boxed{\text{incorrect}}$};
-  \node[model, minimum width=44mm] (reward) at (16.75,1.98) {\textbf{Process reward model (PRM)}\\[-1pt]{\fontsize{7}{8}\selectfont Qwen2.5-7B-Instruct}};
-  \draw[flow] (16.75,2.83) -- node[small, right, xshift=2pt] {train with LoRA} (reward);
-  \draw[flow] (reward) -- node[small, right, xshift=2pt] {test on ProcessBench} (16.75,1.0);
-  \steps{14.57}{0.52}{good,good,bad,open}{p}
-  \node[small, anchor=west, align=left] at (16.2,0.5) {Where is the first mistake?\\{\fontsize{6.4}{7.4}\selectfont\textcolor{soft}{3,400 solutions, labelled by humans}}};
+  % (a) search
+  \node[part] at (0.25,10.9) {(a) \textbf{Monte Carlo tree search}\more{for 1,000 sums of 12 numbers, here a short one: 19 − 3 + 7}};
+  \writer{12.72,10.99}{solver}{0.17} \node[note, anchor=base west] at (12.97,10.9) {solver $\pi_\theta$: Qwen2.5-0.5B};
+  \foreach \y/\what in {9.82/problem, 9.17/step 1, 8.52/step 2, 7.87/answer} \node[note, anchor=base west] at (0.25,\y-0.08) {\what};
+  \foreach \x/\name/\what [count=\n] in {
+    3.0/Selection/{follow the most promising steps}, 6.62/Expansion/{the solver writes 3 next steps},
+    10.24/Simulation/{it writes on to the answer}, 13.86/Backpropagation/{the result $u$ goes back}} {
+    \node[words] at (\x,10.46) {\textbf{\name}}; \node[note] at (\x,10.17) {\what}; \move{\x}{\n} }
+  \foreach \x in {4.81, 8.43, 11.87} \draw[wire, draw=soft, line width=0.6pt] (\x-0.27,10.55) -- ++(0.54,0);
+  \node[words] at (3.0,7.24) {$\tight\operatorname{arg\,max}\; Q + c\,\sqrt{\ln (N_{\mathrm p}+1)\,/\,(N+1)}$};
+  \node[words] at (13.86,7.24) {$\tight Q \leftarrow Q + (u-Q)\,/\,N$};
+  \node[note] at (3.0,6.87) {$N$: results so far, $N_{\mathrm p}$: of the step before}; \node[note] at (13.86,6.87) {$u$: later checks and answer, half each};
+  \draw[wire, draw=focus, line width=1pt] (12.6,7.32) -- node[tag, text=soft] {repeat, up to 8 rounds} (5.2,7.32);
 
-  % ---------------------------------------------------------------- (e) reinforcement learning
-  \node[title] at (0,3.95) {(e) Post-train the solver with GRPO};
-  \draw[draw=line, line width=0.5pt] (0,0) rectangle (12.75,3.75);
-  \node[model, minimum width=19mm, minimum height=10mm] (solver) at (1.2,1.98) {\textbf{Solver} $\pi$\\[-1pt]{\fontsize{6.4}{7.4}\selectfont writes the solutions}};
-  \foreach \x/\above/\below in {4.0/verdicts/of the PRM, 5.85//answer, 6.9//reward $r$, 8.75/better than the/average? $r-\bar r$, 10.65/the solver will/write it \dots} {
-    \node[small, anchor=base west] at (\x,3.45) {\above};
-    \node[small, anchor=base west] at (\x,3.15) {\below};
-  }
-  \draw[line width=0.4pt] (4.0,3.02) -- (12.5,3.02);
-  \foreach \marks/\result/\r/\gain/\change/\colour [count=\n from 0] in {
-    {good,good,good,good}/1/{$1+\tfrac44=2.00$}/{$+1.00$}/{much more often}/correct,
-    {good,bad,open,open}/1/{$1+\tfrac14=1.25$}/{$+0.25$}/{more often}/correct,
-    {good,good,good,bad}/0/{$0+\tfrac34=0.75$}/{$-0.25$}/{less often}/mistake,
-    {bad,open,open,open}/0/{$0+\tfrac04=0.00$}/{$-1.00$}/{much less often}/mistake} {
-    \steps{4.17}{2.73-0.52*\n}{\marks}{o}
-    \node[small, anchor=base west] at (5.85,2.65-0.52*\n) {\outcome{\result}};
-    \node[small, anchor=base west] at (6.9,2.65-0.52*\n) {\r};
-    \node[small, anchor=base west, text=\colour] at (8.75,2.65-0.52*\n) {\gain};
-    \node[small, anchor=base west, text=\colour] at (10.65,2.65-0.52*\n) {\change};
-  }
-  \node[tiny text, dim, anchor=base west] at (4.0,0.72) {$r$ = 1 for a right answer + progress: steps before a mistake, out of 4 needed; $\bar r=1.00$};
-  \draw[flow] (solver) -- node[small, above, align=center, yshift=1pt] {8 solutions} node[tiny text, dim, below, yshift=-1.5pt] {to one problem} (3.92,1.98);
-  \draw[flow, draw=focus, line width=0.9pt] (12.1,0.98) |- node[small, pos=0.72, fill=white, text=focus, inner sep=3pt] {GRPO update: raise $\sum A\,\log\pi(\mathrm{solution})$, \ $A=(r-\bar r)/\mathrm{std}(r)$} (1.2,0.3) -- (solver);
-  \draw[flow] (reward.west) -- node[small, above, yshift=1pt, align=center] {judges\\every step} node[tiny text, dim, below, yshift=-1.5pt, align=center] {with a\\calculator} (12.75,1.98);
-  \draw[flow, dash pattern=on 2.2pt off 1.8pt, draw=soft] (8.9,3.75) -- node[small, dim, right, xshift=1pt, align=left] {\textbf{next round} (future work):\\the better solver writes new trees} (8.9,5.0);
-  \end{scope}
+  % (b) checks
+  \draw[wire] (0.55,7.66) -- (0.55,6.74);
+  \node[part] at (0.25,6.33) {(b) \textbf{Checks}\more{of all 46,289 steps}};
+  \node[note, anchor=base west] at (0.25,5.79) {step 1};
+  \calculator{2.26,5.88}{1.05} \node[words, anchor=base west] at (2.52,5.96) {\textbf{SymPy}}; \node[note, anchor=base west] at (2.52,5.67) {calculation};
+  \scales{4.04,5.88}{1} \node[words, anchor=base west] at (4.33,5.96) {\textbf{Judge}}; \node[note, anchor=base west] at (4.33,5.67) {reasoning};
+  \draw[ink, line width=0.6pt] (0.25,5.51) -- (6.23,5.51); \draw[ink, line width=0.6pt] (0.25,4.32) -- (6.23,4.32);
+  \foreach \y/\step/\one/\claim/\two/\said/\m in {
+    5.27/{19 − 3 = 15}/no/{it is 16}/no/{it is 16}/no, 4.91/{19 − 3 = 16}/yes//yes//yes, 4.55/{19 + 3 = 22}/yes//no/{wrong sign}/no} {
+    \node[words, anchor=base west] at (0.25,\y-0.09) {\step};
+    \csname\one\endcsname{2.26,\y}{0.95} \node[note, anchor=base west] at (2.52,\y-0.08) {\claim};
+    \csname\two\endcsname{4.04,\y}{0.95} \node[note, anchor=base west] at (4.33,\y-0.08) {\said};
+    \draw[wire, draw=soft] (5.52,\y) -- (5.84,\y); \csname\m\endcsname{6.05,\y}{1.1} }
+  \node[note, anchor=base west] at (0.25,4.02) {judge: a program that overlooks one mistake in ten};
+
+  % (c) labels
+  \draw[wire] (6.4,4.91) -- (6.84,4.91);
+  \node[part] at (7.0,6.33) {(c) \textbf{Labels}\more{if steps and answer agree}};
+  \fill[correct!\tint!paper, rounded corners=2mm] (7.79,5.52) rectangle (9.25,5.92);
+  \fill[correct!\tint!paper, rounded corners=2mm] (9.81,5.52) rectangle (10.94,5.92);
+  \node[words, anchor=base west] at (7.0,5.64) {\textbf{use}}; \node[words, anchor=base west, text=soft] at (7.0,4.68) {leave};
+  \node[words, anchor=base west, text=soft] at (7.0,4.39) {out};
+  \solution{8.01}{5.72}{0.34}{1}{yes}{yes}{yes}{yes}{correct} \begin{scope}[opacity=0.38, transparency group] \draw[line, line width=0.6pt] (10.71,5.72) -- (11.05,5.72); \yes{11.05,5.72}{1} \end{scope}
+  \draw[line, line width=0.6pt] (10.03,5.72) -- (10.71,5.72); \yes{10.03,5.72}{1} \yes{10.37,5.72}{1} \no{10.71,5.72}{1} \final{11.509,5.72}{1}{mistake}
+  \node[note, text=ink] at (8.74,5.24) {all steps}; \node[note, text=ink] at (10.7,5.24) {up to the mistake};
+  \begin{scope}[opacity=0.38, transparency group] \solution{8.01}{4.66}{0.34}{1}{yes}{no}{yes}{yes}{correct} \solution{10.03}{4.66}{0.34}{1}{yes}{yes}{yes}{yes}{mistake} \end{scope}
+  \node[note] at (8.74,4.18) {false alarm?}; \node[note] at (10.7,4.18) {mistake missed};
+
+  % (d) reward model
+  \draw[wire] (11.68,4.91) -- (12.12,4.91);
+  \node[part] at (12.3,6.33) {(d) \textbf{Reward model (PRM)}};
+  \sheets{13.12,5.32}{1.6}{1.16}{slate}
+  \node[note] at (13.12,5.6) {19 − 3 + 7 = ?}; \node[note, text=ink] at (13.12,5.29) {19 − 3 = 15};
+  \no{12.71,4.99}{0.8} \node[note, anchor=base west, text=ink] at (12.88,4.915) {it is 16};
+  \draw[wire] (14.2,5.32) -- node[note, above=2.6pt, xshift=-0.5mm] {LoRA} (14.78,5.32);
+  \critic{15.28,5.32}{reward}{0.44}
+  \node[note] at (13.12,4.44) {3,243 steps};
+  \node[note] at (14.98,4.62) {Qwen2.5-0.5B}; \node[note] at (14.98,4.34) {first mistakes found:}; \node[note, text=reward] at (14.98,4.04) {24 \% → \textbf{73 \%}};
+
+  % ================================================================ stage II
+  \draw[stage] (0,0) rectangle (16.2,3.42);
+  \node[stage name] at (0.22,3.31) {\textbf{Stage II}\more{the solver learns from the reward model}};
+  \draw[wire, draw=reward, line width=1pt, rounded corners=0.8mm] (14.98,3.93) |- (6.8,3.63) -- (6.8,2.24);
+  \node[part] at (0.25,2.8) {(e) \textbf{Post-training with GRPO}};
+  \writer{1.2,1.68}{solver}{0.48} \node[note, text=ink] at (1.2,2.3) {solver $\pi_\theta$};
+  \draw[wire] (1.78,1.68) -- node[note, above=2.4pt, xshift=-0.4mm] {writes} node[note, below=2.4pt, xshift=-0.4mm] {8 solutions} (3.42,1.68);
+  \sheet{3.56}{0.76}{5.52}{2.6}{solver}
+  \foreach \y in {2.31, 1.89, 1.47, 1.05} { \unchecked{3.84}{\y}{0.325}{0.95} }
+  \draw[wire] (5.62,1.68) -- (6.22,1.68);
+  \critic{6.8,1.68}{reward}{0.48} \node[note, text=ink] at (6.8,0.9) {reward model}; \node[note, text=ink] at (6.8,0.61) {and calculator};
+  \draw[wire] (7.38,1.68) -- node[note, above=2.4pt, xshift=-0.4mm] {marks} (8.2,1.68);
+  \node[note] at (11.98,2.72) {\textcolor{correct}{answer} + \textcolor{reward}{progress} = reward $r_i$};
+  \node[note] at (14.8,2.72) {the solver writes this};
+  \foreach \y/\ma/\mb/\mc/\md/\res/\first/\second/\r/\gain/\look in {
+    2.36/yes/yes/yes/yes/correct/1/{4/4}/2.00/{far more often}/correct, 1.96/yes/no/blank/blank/correct/1/{1/4}/1.25/{more often}/correct,
+    1.4/yes/yes/yes/no/mistake/0/{3/4}/0.75/{less often}/mistake, 1.0/no/blank/blank/blank/mistake/0/{0/4}/0.00/{far less often}/mistake} {
+    \solution{8.52}{\y}{0.34}{1}{\ma}{\mb}{\mc}{\md}{\res}
+    \node[words, text=correct] at (10.9,\y-0.085) {\first}; \node[words, text=soft] at (11.24,\y-0.085) {+};
+    \node[words, text=reward] at (11.7,\y-0.085) {\second}; \node[words, text=soft] at (12.18,\y-0.085) {=}; \node[words] at (12.72,\y-0.085) {\r};
+    \node[words, text=\look] at (14.8,\y-0.085) {\gain}; }
+  \draw[focus, line width=0.8pt, dash pattern=on 1.8pt off 1.4pt] (8.36,1.68) -- node[tag, pos=0.665, text=amber] {average $\bar r$ = 1.00} (15.95,1.68);
+  \node[note] at (11.72,0.61) {progress: steps before the first mistake};
+  \draw[wire, draw=focus, line width=1pt, rounded corners=0.8mm] (14.8,0.78) |- node[words, fill=paper, inner xsep=4pt, anchor=mid, pos=0.72, text=amber] {GRPO updates the solver, 100 times: $\tight A_i=(r_i-\bar r)\,/\,\mathrm{std}(r)$} (1.2,0.27) -- (1.2,1.14);
+  \node[note, anchor=base west] at (1.38,0.87) {new sums solved:}; \node[note, anchor=base west, text=solver] at (1.38,0.58) {43 \% → \textbf{91 \%}};
 \end{paperfigure}
 \end{document}

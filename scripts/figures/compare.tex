@@ -6,7 +6,7 @@
 
 % A verdict. #1 where, #2 right, wrong or open
 \newcommand{\verdict}[2]{\coordinate (m) at (#1); \edef\what{#2}\def\isright{right}\def\iswrong{wrong}%
-  \ifx\what\isright \good{m} \fi \ifx\what\iswrong \bad{m} \fi}
+  \ifx\what\isright \yes{m}{1} \fi \ifx\what\iswrong \no{m}{1} \fi}
 
 % What comes out for this problem. #1 x, #2 right or wrong, #3 the words
 \newcommand{\cameout}[3]{\verdict{#1,\resultline}{#2}\node[small, anchor=base west, text=\ifx\what\isright correct\else mistake\fi] at (#1+0.18,\resultline-0.08) {#3};}
@@ -35,14 +35,14 @@
 \begin{paperfigure}
   \pgfmathsetmacro{\resultline}{-\lineCount*\rowheight-0.42}
   \node[small, dim, anchor=base west, inner sep=0pt] at (0,1.88) {a new problem};
-  \node[anchor=base west, inner sep=0pt] at (1.95,1.88) {$\theProblem = \theAnswer$};
+  \node[anchor=base west, inner sep=0pt] at (1.95,1.88) {\theProblem{} = \theAnswer};
 
   % ---------------------------------------------------------------- (a) the reward model
-  \node[title] at (0,1.16) {(a) Fine-tuning};
+  \node[title] at (0,1.16) {(a) \textbf{Fine-tuning}};
   \node[small, dim, anchor=base west, inner sep=0pt] at (0,0.76) {the reward model has to find the first mistake};
   \node[small, dim, anchor=base west, inner sep=0pt] at (0,0.12) {a solution}; \node[head] at (4.05,0.12) {before}; \node[head] at (5.2,0.12) {after};
   \foreach \n/\words/\before/\after/\first in \judgedLines {
-    \ifnum\first=1 \fill[focus!24] (-0.08,-\n*\rowheight-0.155) rectangle ++(5.68,0.355); \fi
+    \ifnum\first=1 \fill[focus!24!paper] (-0.08,-\n*\rowheight-0.155) rectangle ++(5.68,0.355); \fi
     \node[written] at (0,-\n*\rowheight-0.06) {\words};
     \verdict{4.05,-\n*\rowheight+0.02}{\before}
     \verdict{5.2,-\n*\rowheight+0.02}{\after}
@@ -53,7 +53,7 @@
   \results{0}{first mistakes found}{before}{after}{\prmBefore}{\prmAfter}
 
   % ---------------------------------------------------------------- (b) the search
-  \node[title] at (6.75,1.16) {(b) Tree search};
+  \node[title] at (6.75,1.16) {(b) \textbf{Tree search}};
   \node[small, dim, anchor=base west, inner sep=0pt] at (6.75,0.76) {the reward model reads along: go back if a step is wrong};
   \node[head] at (7.6,0.12) {in one go}; \node[head] at (10.6,0.12) {tree search};
   \searchPictures
@@ -62,7 +62,7 @@
   \results{6.75}{new problems solved, same solver}{in one go}{tree search}{\searchBefore}{\searchAfter}
 
   % ---------------------------------------------------------------- (c) the solver
-  \node[title] at (13.5,1.16) {(c) Post-training};
+  \node[title] at (13.5,1.16) {(c) \textbf{Post-training}};
   \node[small, dim, anchor=base west, inner sep=0pt] at (13.5,0.76) {the solver learns from the marks of the reward model};
   \node[small, dim, anchor=base west, inner sep=0pt] at (13.82,0.12) {before}; \node[small, dim, anchor=base west, inner sep=0pt] at (16.72,0.12) {after};
   \solutionlines{13.6}{\solvedBefore}

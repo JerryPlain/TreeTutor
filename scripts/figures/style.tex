@@ -1,21 +1,27 @@
-% The look of the paper figures: Times, as wide as a two-column page, two signal colours and one accent.
+% The look of all figures: Source Sans for the words, STIX Two for the formulas, two signal colours and one accent. Needs lualatex.
+% With \def\night{} in front of it, the same figure comes out for a dark page.
 \documentclass{article}
-\usepackage{mathptmx,amsmath,amssymb,tikz}
-\DeclareSymbolFont{symbols}{OMS}{cmsy}{m}{n}
-\renewcommand\ttdefault{cmtt}
+\usepackage{amsmath,tikz,unicode-math}
 \usetikzlibrary{arrows.meta,calc}
-\DeclareMathSizes{8}{8}{6}{5}\DeclareMathSizes{7}{7}{5.2}{5}\DeclareMathSizes{6.4}{6.4}{5}{5}
+\setmainfont{SourceSans3-Regular.otf}[BoldFont=SourceSans3-Semibold.otf, ItalicFont=SourceSans3-RegularIt.otf]
+\setmathfont{STIXTwoMath-Regular.otf}
+\ifdefined\night
+  \newcommand{\tint}{34}% how strong the colour is on a tinted ground, in per cent
+  \definecolor{paper}{HTML}{10161E}\definecolor{ink}{HTML}{EDEBE6}\definecolor{soft}{HTML}{A3ACB6}\definecolor{line}{HTML}{66717D}\definecolor{pen}{HTML}{C9D0D7}
+  \definecolor{correct}{HTML}{4A8FDD}\definecolor{mistake}{HTML}{E0596A}\definecolor{focus}{HTML}{EBA62B}\definecolor{amber}{HTML}{F0B54A}
+  \definecolor{solver}{HTML}{279A80}\definecolor{reward}{HTML}{8069D0}\definecolor{slate}{HTML}{93A3B8}
+\else
+  \newcommand{\tint}{13}%
+  \definecolor{paper}{HTML}{FFFFFF}\definecolor{ink}{HTML}{1C1C1C}\definecolor{soft}{HTML}{666B70}\definecolor{line}{HTML}{BDBDBD}\definecolor{pen}{HTML}{3A3F45}
+  \definecolor{correct}{HTML}{2C66A8}\definecolor{mistake}{HTML}{C5404F}\definecolor{focus}{HTML}{D98E04}\definecolor{amber}{HTML}{BB7B08}
+  \definecolor{solver}{HTML}{17705F}\definecolor{reward}{HTML}{5A469E}\definecolor{slate}{HTML}{56657A}
+\fi
+
 % The page is as large as the drawing.
 \newsavebox\drawing
 \newenvironment{paperfigure}{\begin{lrbox}{\drawing}\begin{tikzpicture}}{\end{tikzpicture}\end{lrbox}%
-  \pdfpagewidth=\dimexpr\wd\drawing+4pt\relax \pdfpageheight=\dimexpr\ht\drawing+\dp\drawing+4pt\relax
-  \hoffset=-1in \voffset=-1in \shipout\vbox{\kern2pt\hbox{\kern2pt\usebox\drawing}}}
-\definecolor{ink}{HTML}{1C1C1C}
-\definecolor{soft}{HTML}{6B6B6B}
-\definecolor{line}{HTML}{BDBDBD}
-\definecolor{correct}{HTML}{2C66A8}
-\definecolor{mistake}{HTML}{C5404F}
-\definecolor{focus}{HTML}{D98E04}
+  \pagewidth=\dimexpr\wd\drawing+4pt\relax \pageheight=\dimexpr\ht\drawing+\dp\drawing+4pt\relax
+  \hoffset=-1in \voffset=-1in \ifdefined\night\pagecolor{paper}\fi \shipout\vbox{\kern2pt\hbox{\kern2pt\usebox\drawing}}}
 
 \tikzset{
   every picture/.style={color=ink, line width=0.5pt, >={Stealth[length=1.7mm, width=1.3mm]}},
@@ -23,16 +29,16 @@
   small/.style={font=\fontsize{7}{8.2}\selectfont},
   tiny text/.style={font=\fontsize{6.4}{7.4}\selectfont},
   dim/.style={text=soft},
-  flow/.style={->, line width=0.6pt, draw=ink},
-  model/.style={draw=ink, fill=black!4, line width=0.6pt, align=center, inner sep=3pt, minimum height=7mm},
-  title/.style={anchor=base west, inner sep=0pt, font=\fontsize{9}{10}\selectfont\bfseries},
-  edge/.style={draw=line, line width=0.7pt},
+  title/.style={anchor=base west, inner sep=0pt, font=\fontsize{8.8}{9.8}\selectfont},
 }
 
-% Marks of a step: right, wrong, not judged; and the final answer.
-\newcommand{\good}[1]{\fill[correct, draw=white, line width=0.5pt] (#1) circle[radius=1.35mm];
-  \draw[white, line width=0.65pt, line cap=round, line join=round] ($(#1)+(-0.62mm,-0.02mm)$) -- ++(0.42mm,-0.46mm) -- ++(0.82mm,0.98mm);}
-\newcommand{\bad}[1]{\fill[mistake, draw=white, line width=0.5pt] (#1) circle[radius=1.35mm];
-  \draw[white, line width=0.65pt, line cap=round] ($(#1)+(-0.5mm,-0.5mm)$) -- ++(1mm,1mm) ($(#1)+(-0.5mm,0.5mm)$) -- ++(1mm,-1mm);}
-\newcommand{\open}[1]{\fill[white, draw=line, line width=0.6pt] (#1) circle[radius=1.2mm];}
-\newcommand{\answer}[2]{\fill[#1, draw=white, line width=0.5pt] ($(#2)+(-1.15mm,-1.15mm)$) rectangle ++(2.3mm,2.3mm);}
+% Marks of a step: correct, wrong, not checked; and the final answer. #1 centre, #2 size, 1 for a radius of 1.35 mm
+\newcommand{\yes}[2]{\begin{scope}[shift={(#1)}, scale=#2]
+  \fill[correct] (0,0) circle[radius=1.35mm];
+  \draw[white, line width=#2*0.7pt, line cap=round, line join=round] (-0.62mm,0.02mm) -- (-0.2mm,-0.46mm) -- (0.62mm,0.5mm);\end{scope}}
+\newcommand{\no}[2]{\begin{scope}[shift={(#1)}, scale=#2]
+  \fill[mistake] (0,0) circle[radius=1.35mm];
+  \draw[white, line width=#2*0.7pt, line cap=round] (-0.48mm,-0.48mm) -- (0.48mm,0.48mm) (-0.48mm,0.48mm) -- (0.48mm,-0.48mm);\end{scope}}
+\newcommand{\blank}[2]{\begin{scope}[shift={(#1)}, scale=#2]
+  \draw[fill=paper, draw=line, line width=#2*0.7pt] (0,0) circle[radius=1.2mm];\end{scope}}
+\newcommand{\final}[3]{\begin{scope}[shift={(#1)}, scale=#2]\fill[#3, rounded corners=#2*0.2mm] (-1.15mm,-1.15mm) rectangle (1.15mm,1.15mm);\end{scope}}

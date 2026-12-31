@@ -1,0 +1,54 @@
+% The vocabulary of pipeline.tex and card.tex: models are discs, data are sheets, steps are round marks and answers square ones.
+\tikzset{
+  stage/.style={draw=soft!62!paper, line width=0.55pt, dash pattern=on 2.6pt off 1.7pt, rounded corners=1.4mm},
+  wire/.style={draw=pen, line width=0.7pt, ->, >={Stealth[length=1.75mm, width=1.35mm]}},
+  tag/.style={fill=paper, inner xsep=3pt, inner ysep=0pt, text=soft, font=\fontsize{7.4}{8.4}\selectfont},
+  words/.style={anchor=base, inner sep=0pt, font=\fontsize{7.2}{8.2}\selectfont},
+  note/.style={anchor=base, inner sep=0pt, text=soft, font=\fontsize{6.8}{7.8}\selectfont},
+}
+
+% A model: a disc with a net in it, the solver or the reward model. #1 centre, #2 colour, #3 radius in cm
+\newcommand{\writer}[3]{\begin{scope}[shift={(#1)}, scale=#3]
+  \fill[#2] (0,0) circle[radius=1cm];
+  \foreach \s in {-0.52,0.52} \foreach \a in {-0.34,0.34} \foreach \b in {-0.6,0,0.6} \draw[white!75!#2, line width=0.3pt] (\s,\a) -- (0,\b);
+  \foreach \b in {-0.6,0,0.6} \fill[white] (0,\b) circle[radius=0.115cm];
+  \foreach \s in {-0.52,0.52} \foreach \a in {-0.34,0.34} \fill[white] (\s,\a) circle[radius=0.115cm];
+\end{scope}}
+\newcommand{\critic}[3]{\begin{scope}[shift={(#1)}, scale=#3]
+  \fill[#2] (0,0) circle[radius=1cm];
+  \foreach \a in {-0.54,-0.18,0.18,0.54} \foreach \b in {-0.3,0,0.3} \draw[white!75!#2, line width=0.3pt] (-0.5,\a) -- (0.05,\b);
+  \foreach \b in {-0.3,0,0.3} \draw[white!75!#2, line width=0.3pt] (0.05,\b) -- (0.57,0);
+  \foreach \a in {-0.54,-0.18,0.18,0.54} \fill[white] (-0.5,\a) circle[radius=0.1cm];
+  \foreach \b in {-0.3,0,0.3} \fill[white] (0.05,\b) circle[radius=0.1cm];
+  \fill[white] (0.57,0) circle[radius=0.1cm];
+\end{scope}}
+
+% One text, and many of a kind as a pile of sheets
+\newcommand{\sheet}[5]{% #1 left, #2 bottom, #3 right, #4 top, #5 colour
+  \path[fill=#5!8!paper, draw=#5!80!paper, line width=0.6pt, rounded corners=0.5mm] (#1,#2) rectangle (#3,#4);}
+\newcommand{\sheets}[4]{% #1 centre of the front sheet, #2 width, #3 height, #4 colour
+  \foreach \k/\mix in {2/75, 1/45} \path[fill=#4!\mix!paper, draw=paper, line width=0.5pt, rounded corners=0.4mm]
+    ($(#1)+(-0.5*#2+0.1*\k,-0.5*#3+0.1*\k)$) rectangle ++(#2,#3);
+  \path[fill=#4!8!paper, draw=#4!75!paper, line width=0.6pt, rounded corners=0.4mm] ($(#1)+(-0.5*#2,-0.5*#3)$) rectangle ++(#2,#3);}
+
+% A solution: four steps with their marks and the answer. #1 left, #2 y, #3 distance, #4 size, #5-#8 marks, #9 colour of the answer
+\newcommand{\solution}[9]{%
+  \draw[line, line width=0.6pt] (#1,#2) -- (#1+3*#3,#2);
+  \foreach \m [count=\i from 0] in {#5,#6,#7,#8} {\csname\m\endcsname{#1+#3*\i,#2}{#4}}
+  \final{#1+3*#3+1.35*#3,#2}{#4}{#9}}
+% A solution that nobody has checked yet. #1 left, #2 y, #3 distance, #4 size
+\newcommand{\unchecked}[4]{%
+  \draw[line, line width=0.6pt] (#1,#2) -- (#1+3*#3,#2); \foreach \i in {0,1,2,3} {\blank{#1+#3*\i,#2}{#4}}
+  \draw[fill=paper, draw=line, line width=0.65pt, rounded corners=0.2mm] ($(#1+4.3*#3,#2)+(-#4*1.1mm,-#4*1.1mm)$) rectangle ++(#4*2.2mm,#4*2.2mm);}
+
+% The two checks: a calculator for SymPy and scales for the judge. #1 centre, #2 size
+\newcommand{\calculator}[2]{\begin{scope}[shift={(#1)}, scale=#2]
+  \draw[draw=slate, fill=paper, line width=0.6pt, rounded corners=0.35mm] (-1.25mm,-1.65mm) rectangle (1.25mm,1.65mm);
+  \fill[slate] (-0.8mm,0.65mm) rectangle (0.8mm,1.2mm);
+  \foreach \x in {-0.6,0,0.6} \foreach \y in {-1.1,-0.48,0.14} \fill[slate] (\x mm,\y mm) circle[radius=0.2mm];
+\end{scope}}
+\newcommand{\scales}[2]{\begin{scope}[shift={(#1)}, scale=#2, draw=slate, line width=0.6pt, line cap=round, line join=round]
+  \draw (0,-1.55mm) -- (0,1.6mm) (-0.8mm,-1.55mm) -- (0.8mm,-1.55mm) (-1.4mm,1.1mm) -- (1.4mm,1.1mm);
+  \foreach \s in {-1,1} {\draw[line width=0.35pt] (\s*1.4mm-0.62mm,-0.35mm) -- (\s*1.4mm,1.1mm) -- (\s*1.4mm+0.62mm,-0.35mm);
+    \fill[slate] (\s*1.4mm-0.72mm,-0.35mm) arc[start angle=180, end angle=360, x radius=0.72mm, y radius=0.62mm] -- cycle;}
+\end{scope}}

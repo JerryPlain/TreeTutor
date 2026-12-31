@@ -1,18 +1,23 @@
-"""Set the paper figures of the README with LaTeX, as PDF and PNG in docs/assets.
+"""Set the figures of the README with LaTeX, as PDF and PNG in docs/assets.
 
 ``compare.tex``, ``post_training.tex`` and ``luck.tex`` take their numbers from docs/demo/data, which export_demo.py has
-written from the runs. Those in ``reported.tex`` are from the paper, and ``pipeline.tex`` is only a drawing. Needs ``pdflatex`` with TikZ,
-and PyMuPDF for the PNG.
+written from the runs. Those in ``reported.tex`` are from the paper, and those in ``pipeline.tex`` from docs/results.md.
+
+    python scripts/figures/draw_figures.py                                    # the five figures of the README
+    python scripts/figures/draw_figures.py card pipeline-night --out drawn    # the pipeline in brief, or for a dark page
+
+Needs ``lualatex`` with TikZ, the fonts Source Sans 3 and STIX Two Math (in TeX Live the packages ``sourcesans`` and
+``stix2-otf``), and PyMuPDF for the PNG.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
 import shutil
 import subprocess
-import sys
 import tempfile
 from pathlib import Path
 
@@ -85,12 +90,9 @@ def results() -> str:
 
 
 def tex(words: str) -> str:
-    """A step as the solver has written it, for LaTeX."""
+    """A step as the solver has written it, for LaTeX, with a minus sign in place of the hyphen."""
     words = re.sub(r"\\boxed\{(.*?)\}", r"\1", words).replace("**", "")
-    return "".join(
-        f"${part}$" if re.fullmatch(r"[-\d+= ]*\d[-\d+= ]*", part) else part
-        for part in re.split(r"(-?\d[-\d+= ]*\d|\d)", words)
-    )
+    return re.sub(r"-(?= ?\d)", "−", words)
 
 
 def tree_picture(tree: dict, middle: float, width: float, row: float) -> str:
@@ -124,7 +126,7 @@ def tree_picture(tree: dict, middle: float, width: float, row: float) -> str:
                 code.append(f"\\draw[{colour[look]}, {pen}] {place[parent]} -- {place[i]};")
     code += [f"\\fill[{colour[look]}] {place[i]} circle[radius={size:.3f}cm];" for i, (_, look) in enumerate(steps)]
     if path:
-        code.append(f"\\coordinate (end) at {place[path[-1]]}; \\{'good' if tree['right'] else 'bad'}{{end}}")
+        code.append(f"\\coordinate (end) at {place[path[-1]]}; \\{'yes' if tree['right'] else 'no'}{{end}}{{1}}")
     return "\n".join([*code, f"\\fill[ink] {place[-1]} circle[radius=0.08cm];"])
 
 
@@ -151,7 +153,7 @@ def one_problem() -> str:
     for parent, _ in grown["steps"]:
         depth.append(1 if parent < 0 else depth[parent] + 1)
     macros = {
-        "theProblem": row["problem"],
+        "theProblem": tex(row["problem"]),
         "theAnswer": row["answer"],
         "lineCount": max(len(before["steps"]), len(after["steps"]), *depth),
         "judgedLines": listed(before["steps"], lambda i: look(i, said["before"]), lambda i: look(i, said["after"]),
@@ -193,7 +195,7 @@ def luck() -> str:
     ):
         lines = []
         for i, step in enumerate(steps):
-            look = ("bad", "ink") if i == wrong else ("good", "ink") if wrong < 0 or i < wrong else ("open", "soft")
+            look = ("no", "ink") if i == wrong else ("yes", "ink") if wrong < 0 or i < wrong else ("blank", "soft")
             first_half, *rest = step.split(" so ")  # the last line needs two rows
             lines.append([len(lines), tex(first_half), *look])
             lines += [[len(lines), tex("so " + half), "none", look[1]] for half in rest]
@@ -201,23 +203,32 @@ def luck() -> str:
     return "".join(f"\\newcommand{{\\{name}}}{{{value}}}\n" for name, value in macros.items())
 
 
-def draw(name: str, dpi: int = 330) -> None:
+def draw(figure: str, out: Path, dpi: int = 330) -> Path:
+    """One figure as PDF and PNG. With -night at the end of its name, it is drawn for a dark page."""
+    name = figure.removesuffix("-night")
+    source = f"{name}.tex" if figure == name else rf"\def\night{{}}\input{{{name}}}"
     numbers = {"compare": one_problem, "post_training": results, "luck": luck}
     with tempfile.TemporaryDirectory() as folder:
         (Path(folder) / "results.tex").write_text(numbers[name]() if name in numbers else "")
-        command = ["pdflatex", "-interaction=nonstopmode", "-halt-on-error", f"-output-directory={folder}"]
+        command = ["lualatex", "-interaction=nonstopmode", "-halt-on-error", f"-output-directory={folder}"]
+        command += [f"-jobname={figure}", source]
         paths = os.environ | {"TEXINPUTS": f"{folder}:{os.environ.get('TEXINPUTS', '')}:"}
-        done = subprocess.run(
-            [*command, f"{name}.tex"], cwd=HERE, env=paths, capture_output=True, text=True, errors="replace"
-        )
+        done = subprocess.run(command, cwd=HERE, env=paths, capture_output=True, text=True, errors="replace")
         if done.returncode:
             raise SystemExit(done.stdout[-3000:])
-        shutil.copy(Path(folder) / f"{name}.pdf", ASSETS / f"{name}.pdf")
-    with pymupdf.open(ASSETS / f"{name}.pdf") as document:
-        document[0].get_pixmap(dpi=dpi).save(ASSETS / f"{name}.png")
-    print(ASSETS / f"{name}.png")
+        shutil.copy(Path(folder) / f"{figure}.pdf", out / f"{figure}.pdf")
+    with pymupdf.open(out / f"{figure}.pdf") as document:
+        size, pixel = document[0].rect, 72 / dpi
+        page = pymupdf.Rect(0, 0, size.width // pixel * pixel, size.height // pixel * pixel)  # whole pixels only
+        document[0].get_pixmap(dpi=dpi, clip=page).save(out / f"{figure}.png")
+    return out / f"{figure}.png"
 
 
 if __name__ == "__main__":
-    for figure in sys.argv[1:] or ("compare", "pipeline", "post_training", "luck", "reported"):
-        draw(figure)
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("figures", nargs="*", default=["pipeline", "compare", "post_training", "luck", "reported"])
+    parser.add_argument("--out", type=Path, default=ASSETS)
+    options = parser.parse_args()
+    options.out.mkdir(parents=True, exist_ok=True)
+    for figure in options.figures:
+        print(draw(figure, options.out))

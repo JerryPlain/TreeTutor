@@ -1,8 +1,8 @@
 % The small run of the whole loop: docs/assets/post_training. Built by draw_figures.py, which writes results.tex from docs/demo/data/solver.json.
 \input{style}
 \input{results}
-\colorlet{early}{mistake!32}
-\colorlet{number}{mistake!62}
+\colorlet{early}{mistake!32!paper}
+\colorlet{number}{mistake!62!paper}
 
 % A bar. #1 y, #2 name, #3 value in per cent, #4 colour
 \newcommand{\valuebar}[4]{%
@@ -13,7 +13,7 @@
 % The axes of one length of the sums. #1 title, #2 1 to write the numbers at the axis
 \newcommand{\axes}[2]{%
   \foreach \v in {0,25,50,75,100} {
-    \draw[line!55, line width=0.4pt] (0,\v) -- (100,\v);
+    \draw[line!55!paper, line width=0.4pt] (0,\v) -- (100,\v);
     \ifnum#2=1 \node[tiny text, anchor=east] at (-2.5,\v) {\v}; \fi
   }
   \draw[line width=0.6pt] (0,0) -- (100,0);
@@ -39,7 +39,7 @@
 \begin{document}
 \begin{paperfigure}
   % ---------------------------------------------------------------- (a) the reward model
-  \node[title] at (0,5.0) {(a) Reward model (PRM)};
+  \node[title] at (0,5.0) {(a) \textbf{Reward model (PRM)}};
   \node[small, anchor=base west] at (0,4.52) {first mistakes found (\%)};
   \valuebar{4.1}{12 numbers, before}{\foundBeforeEasy}{line}
   \valuebar{3.84}{after}{\foundAfterEasy}{correct}
@@ -52,16 +52,16 @@
   \draw[line width=0.6pt] (2.04,3.1) -- (2.04,4.4) (2.04,1.35) -- (2.04,2.33);
 
   % ---------------------------------------------------------------- (b) the solver
-  \node[title] at (4.55,5.0) {(b) Solver: right answers to new problems, 20 numbers (\%)};
+  \node[title] at (4.55,5.0) {(b) \textbf{Solver: correct answers to new problems, 20 numbers (\%)}};
   \begin{scope}[shift={(5.1,0.92)}, x=0.0315cm, y=0.0352cm]
-    \axes{points for the \textbf{share} of right steps}{1}
+    \axes{reward for the \textbf{share} of correct steps}{1}
     \curves{Exact, Answer, Both}
     \node[tiny text, anchor=base east, text=ink] at (59,68) {answer only};
     \node[tiny text, anchor=base west, text=mistake] at (66,46) {exact check};
-    \node[tiny text, anchor=base west, text=mistake] at (70,5) {PRM};
+    \node[tiny text, anchor=base west, text=mistake] at (85,25) {PRM};
   \end{scope}
   \begin{scope}[shift={(8.95,0.92)}, x=0.0315cm, y=0.0352cm]
-    \axes{points for real \textbf{progress}}{0}
+    \axes{reward for the \textbf{progress}}{0}
     \curves{WorkPrm, WorkBoth, Answer, WorkExact}
     \foreach \y/\words/\look in \curveNames
       \node[tiny text, anchor=west, text=\look] at (102,\y) {\words};
@@ -69,7 +69,7 @@
   \node[small, anchor=base] at (8.6,0.12) {GRPO updates};
 
   % ---------------------------------------------------------------- (c) why
-  \node[title] at (14.55,5.0) {(c) What goes wrong};
+  \node[title] at (14.55,5.0) {(c) \textbf{What goes wrong}};
   \node[small, anchor=base west] at (14.55,4.52) {first mistake, 20 numbers};
   \foreach \y/\name/\none/\stops/\other/\calculation in \mistakeRows {
     \begin{scope}[shift={(16.55,\y)}, x=0.026cm]
@@ -78,7 +78,7 @@
       \fill[early] (\none,0) rectangle ++(\stops,0.25);
       \fill[number] (\none+\stops,0) rectangle ++(\other,0.25);
       \fill[mistake] (100-\calculation,0) rectangle (100,0.25);
-      \foreach \x in {\none, \none+\stops, \none+\stops+\other} \draw[white, line width=0.6pt] (\x,0) -- ++(0,0.25);
+      \foreach \x in {\none, \none+\stops, \none+\stops+\other} \draw[paper, line width=0.6pt] (\x,0) -- ++(0,0.25);
     \end{scope}
   }
   \foreach \x/\y/\colour/\words in {0/0.52/correct/{no mistake}, 1.95/0.52/early/{stops too early}, 0/0.2/number/{wrong number}, 1.95/0.2/mistake/{wrong calculation}} {

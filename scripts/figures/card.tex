@@ -1,0 +1,56 @@
+% The pipeline in brief, 16:10, for a place where the whole figure would be too small to read. Built by draw_figures.py card.
+\input{style}
+\input{parts}
+\tikzset{
+  stage name/.style={fill=paper, inner xsep=4pt, inner ysep=0pt, anchor=base west, font=\fontsize{9.4}{10.4}\selectfont},
+  say/.style={anchor=base, inner sep=0pt, font=\fontsize{8}{9}\selectfont},
+  aside/.style={anchor=base, inner sep=0pt, text=soft, font=\fontsize{7.4}{8.4}\selectfont},
+}
+\newcommand{\more}[1]{\textcolor{soft}{\fontsize{8}{9}\selectfont\ \ #1}}
+\begin{document}
+\begin{paperfigure}
+  \path (-0.2,-0.1) rectangle (11.4,7.097);
+  % ---- stage I
+  \draw[stage] (0.1,3.78) rectangle (11.1,6.76);
+  \node[stage name] at (0.3,6.65) {\textbf{Stage I}\more{a reward model learns from a tree search}};
+  \begin{scope}[shift={(1.42,5.32)}]
+    \coordinate (a) at (0.62,0.44); \coordinate (b) at (0.62,0); \coordinate (c) at (0.62,-0.44);
+    \coordinate (a1) at (1.34,0.66); \coordinate (a2) at (1.34,0.27); \coordinate (c1) at (1.34,-0.22); \coordinate (c2) at (1.34,-0.64);
+    \coordinate (e1) at (2.06,0.66); \coordinate (e2) at (2.06,-0.05); \coordinate (e3) at (2.06,-0.4);
+    \foreach \from/\to in {a/a1, a/a2, c/c1, c/c2, a1/e1, c1/e2, c1/e3} \draw[solver!60!paper, line width=0.8pt] (\from) to[out=0, in=180, looseness=0.9] (\to);
+    \foreach \to in {a, b, c} \draw[solver!60!paper, line width=0.8pt] (0,0) to[out=0, in=180, looseness=0.9] (\to);
+    \yes{a}{0.95} \no{b}{0.95} \yes{c}{0.95} \yes{a1}{0.95} \no{a2}{0.95} \yes{c1}{0.95} \no{c2}{0.95} \final{e1}{0.9}{correct} \final{e2}{0.9}{correct} \final{e3}{0.9}{mistake}
+  \end{scope}
+  \writer{0.98,5.32}{solver}{0.44}
+  \node[say] at (0.98,4.22) {solver}; \node[say] at (2.76,4.22) {tree search (MCTS)};
+  \draw[wire] (3.85,5.32) -- (5.25,5.32); \calculator{4.28,5.68}{1.05} \scales{4.82,5.68}{1.05}
+  \node[say] at (4.5,4.86) {checks};
+  \sheets{6.2,5.32}{1.6}{1.12}{slate}
+  \foreach \y/\m/\step in {0.33/no/{19 − 3 = 15}, 0/yes/{19 − 3 = 16}, -0.33/yes/{16 + 7 = 23}} {
+    \csname\m\endcsname{5.6,5.32+\y}{0.78} \node[aside, anchor=base west, text=ink, font=\fontsize{7}{8}\selectfont] at (5.79,5.24+\y) {\step};}
+  \node[say] at (6.25,4.22) {training data};
+  \draw[wire] (7.26,5.32) -- (7.86,5.32);
+  \critic{8.42,5.32}{reward}{0.44}
+  \node[say] at (8.42,4.22) {reward model};
+  \node[aside, anchor=base west] at (9.05,5.37) {finds {\color{reward}24 → \textbf{73 \%}}}; \node[aside, anchor=base west] at (9.05,5.04) {of first mistakes};
+  % ---- stage II
+  \draw[stage] (0.1,0.1) rectangle (11.1,3.26);
+  \node[stage name] at (0.3,3.15) {\textbf{Stage II}\more{the solver learns from it}};
+  \draw[wire, draw=reward, line width=1pt, rounded corners=0.8mm] (8.42,4.1) |- (5.2,3.53) -- (5.2,2.28);
+  \writer{0.98,1.8}{solver}{0.44}
+  \draw[wire] (1.52,1.8) -- node[aside, above=2.4pt, xshift=-0.4mm] {writes} (2.42,1.8);
+  \sheet{2.54}{1.02}{4.16}{2.58}{solver}
+  \foreach \y in {2.34, 1.98, 1.62, 1.26} { \unchecked{2.76}{\y}{0.27}{0.9} }
+  \draw[wire] (4.26,1.8) -- (4.66,1.8);
+  \critic{5.2,1.8}{reward}{0.44}
+  \draw[wire] (5.74,1.8) -- node[aside, above=2.4pt, xshift=-0.4mm] {marks} (6.6,1.8);
+  \foreach \y/\ma/\mb/\mc/\md/\res/\r/\gain/\look in {
+    2.41/yes/yes/yes/yes/correct/2.00/{more often}/correct, 2.04/yes/no/blank/blank/correct/1.25/{more often}/correct,
+    1.56/yes/yes/yes/no/mistake/0.75/{less often}/mistake, 1.19/no/blank/blank/blank/mistake/0.00/{less often}/mistake} {
+    \solution{6.86}{\y}{0.3}{0.95}{\ma}{\mb}{\mc}{\md}{\res} \node[aside, text=ink] at (8.84,\y-0.085) {\r}; \node[aside, text=\look] at (10.14,\y-0.085) {\gain};}
+  \node[aside] at (8.84,2.72) {reward}; \node[aside] at (10.14,2.72) {written};
+  \draw[focus, line width=0.8pt, dash pattern=on 1.8pt off 1.4pt] (6.72,1.8) -- (10.9,1.8);
+  \draw[wire, draw=focus, line width=1pt, rounded corners=0.8mm] (10.14,1.02) |- node[say, fill=paper, inner xsep=4pt, anchor=mid, pos=0.7, text=amber] {GRPO update} (0.98,0.42) -- (0.98,1.3);
+  \node[aside, anchor=base west] at (1.16,0.64) {solves {\color{solver}43 → \textbf{91 \%}} of new sums};
+\end{paperfigure}
+\end{document}

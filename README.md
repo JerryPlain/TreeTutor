@@ -23,7 +23,7 @@ A language model solves a maths problem in many small steps, and one wrong step 
 
 TreeTutor creates this data automatically. A tree search writes many solutions to the same problem, a calculator and a larger language model check every step, and a step is only used if these checks fit the final answer. The finished reward model then helps to train the *solver*, the language model that solves the problems.
 
-We ran the whole pipeline on a small scale, with sums as problems and models with half a billion parameters. For sums of 12 numbers, the reward model finds the first mistake in 73 % of the wrong solutions, compared with 24 % before its training. The solver that was trained with it solves 91 % of new problems, compared with 43 % before. A reward for the correct answer alone works about equally well here. For [yes/no questions](#yesno-questions), however, where a guess is correct half of the time, it teaches the solver to guess. The solver only learns to calculate correctly there if its steps are rewarded as well.
+We ran the whole pipeline on a small scale, with sums as problems, models with half a billion parameters, and a program that takes the place of the larger language model. For sums of 12 numbers, the reward model finds the first mistake in 73 % of the wrong solutions, compared with 24 % before its training. The solver that was trained with it solves 91 % of new problems, compared with 43 % before. A reward for the correct answer alone works about equally well here. For [yes/no questions](#yesno-questions), however, where a guess is correct half of the time, it teaches the solver to guess. The solver only learns to calculate correctly there if its steps are rewarded as well.
 
 ## Motivation
 
@@ -33,16 +33,18 @@ The paper [GroundedPRM](https://arxiv.org/abs/2510.14942) (Zhang et al., 2025) s
 
 ## Method
 
-<p align="center"><img src="docs/assets/pipeline.png" width="100%" alt="The five parts of the method. (a) Tree search with selection, expansion, simulation and backpropagation. (b) SymPy tests the calculation of every step, and a judge model decides whether the idea is right as well. (c) Labels are kept only where the steps and the answer agree. (d) The process reward model is fine-tuned on them and tested on ProcessBench. (e) The solver writes eight solutions to one problem. Each gets 1 for the right answer plus its progress before the first mistake, and GRPO makes the solutions that are better than the average more likely."/></p>
+<p align="center"><img src="docs/assets/pipeline.png" width="100%" alt="The pipeline in two stages. Stage one, a reward model learns from the tree search: (a) a Monte Carlo tree search for the problem 19 − 3 + 7 with selection, expansion, simulation and backpropagation, repeated for up to 8 rounds. (b) SymPy checks the calculation of every step and the judge its reasoning; 19 + 3 = 22 is calculated correctly but has the wrong sign. (c) Steps are used for the training if the checks fit the final answer. (d) The reward model is fine-tuned on 3,243 steps and finds 73 instead of 24 per cent of the first mistakes. Stage two, the solver learns from the reward model: (e) the solver writes eight solutions, the reward model and a calculator mark them, and each gets 1 for the correct answer plus its progress before the first mistake. GRPO makes the solutions above the average more likely, and the solver then solves 91 instead of 43 per cent of new sums."/></p>
 
-The pipeline has five parts, (a) to (e) in the figure, which sections 1 to 5 explain in this order. The full version is made for competition problems. Our own results come from a small run with sums and smaller models:
+The pipeline has two stages with five parts, (a) to (e) in the figure, which sections 1 to 5 explain in this order. In the first stage, a reward model learns from the tree search. In the second stage, the solver learns from the reward model. The figure and all our results come from a run on sums with these models and tools:
 
-| | Role | Full pipeline | Small run |
-|---|---|---|---|
-| **Solver** | writes the solutions and is trained in part 5 | Qwen2.5-7B-Instruct | Qwen2.5-0.5B-Instruct |
-| **Calculator** | tests in part 2 whether a calculation is correct | SymPy | SymPy |
-| **Judge model** | decides in part 2 whether a step is correct | DeepSeek-R1-Distill-Qwen-32B | a program that knows the truth and misses one mistake in ten on purpose |
-| **Reward model (PRM)** | learns in part 4 to recognise wrong steps | Qwen2.5-7B-Instruct | Qwen2.5-0.5B-Instruct |
+| | Role | In our run |
+|---|---|---|
+| **Solver** | writes the solutions and is trained in part 5 | Qwen2.5-0.5B-Instruct |
+| **Calculator** | tests in part 2 whether a calculation is correct | SymPy |
+| **Judge** | decides in part 2 whether a step is correct | a program that knows the truth and misses one mistake in ten on purpose |
+| **Reward model (PRM)** | learns in part 4 to recognise wrong steps | Qwen2.5-0.5B-Instruct, fine-tuned with LoRA |
+
+For competition problems, no program knows the truth about every step, so the judge has to be a larger language model. The repository contains the code and the settings for this [full pipeline](#getting-started), but we have not run it.
 
 The running example is the problem *19 − 3 + 7* with the answer 23. All formulas and settings are in [docs/method.md](docs/method.md).
 
@@ -55,9 +57,9 @@ The reward model needs many correct and many wrong steps to learn from. If the s
 3. *Simulation*: let it write on from each of them until there is an answer.
 4. *Backpropagation*: pass the result back to every step on the path.
 
-For the selection, the search stores two numbers for each step. $`N`$ counts the results that the step has received, and $`Q`$ is their average, between −1 and 1. The first result is the check of the step itself, +1 if it is correct and −1 if it is wrong. Every new solution through the step adds one more, in which the checks of the later steps and the final answer count half each. For two solutions to the example, this gives:
+For the selection, the search stores two numbers for each step. $`N`$ counts the results that the step has received, and $`Q`$ is their average, between −1 and 1. The first result is the check of the step itself, +1 if it is correct and −1 if it is wrong. Every new solution through the step adds another result $`u`$, in which the checks of the later steps and the final answer count half each. $`N`$ then grows by one, and the average becomes $`Q \leftarrow Q + (u - Q) / N`$. For two solutions to the example, this gives:
 
-| First step | Check of this step | Checks of the later steps | Final answer | Result passed back | $`Q`$ | $`N`$ |
+| First step | Check of this step | Checks of the later steps | Final answer | Result $`u`$ | $`Q`$ | $`N`$ |
 |---|:---:|:---:|:---:|:---:|:---:|:---:|
 | 19 − 3 = 16 | +1 | +1 | 23, correct: +1 | (1 + 1) / 2 = 1 | (1 + 1) / 2 = **1** | 2 |
 | 19 − 3 = 15 | −1 | +1 | 22, wrong: −1 | (1 − 1) / 2 = 0 | (−1 + 0) / 2 = **−0.5** | 2 |
@@ -66,19 +68,21 @@ The selection prefers steps with a high $`Q`$, but also steps with a small $`N`$
 
 ### 2. Checks of each step
 
-A step can contain a wrong calculation, or a correct calculation that does not fit the problem. Every step is therefore checked twice. First, [SymPy](https://www.sympy.org), a Python library for algebra, tests the calculation. For example, "The area of the triangle is 6 · 5 / 2 = 16" becomes `6*5/2 == 16`, which is false. Then a larger language model, the *judge model*, reads the problem, the steps so far and the result of SymPy. It decides whether the step is correct and gives a reason, for example that 6 · 5 / 2 is the right formula but the result is not 16. If it accepts a step that SymPy has refuted, the step is not used.
+A step can contain a wrong calculation, or a correct calculation that does not fit the problem. Every step is therefore checked twice, as part (b) of the figure shows for three first steps of the example.
+
+First, [SymPy](https://www.sympy.org), a Python library for algebra, tests the calculation. It refutes *19 − 3 = 15*, because the result is 16, but it has no objection to *19 + 3 = 22*. Then the *judge* looks at the problem, the steps so far and the result of SymPy. It decides whether the step is correct and gives a reason, for example that the 3 has to be subtracted and not added. If it accepts a step that SymPy has refuted, the step is not used.
 
 ### 3. Selection of the training data
 
-The judge model also makes mistakes, and these would become wrong labels. For the training problems, however, the correct answer is known. If a solution has the correct answer and all its steps were accepted, all steps are used as examples. If the answer is wrong and a mistake was found, the steps up to and including this mistake are used. The later ones build on it and are left out. In all other cases, the checks do not fit the answer, and nothing is used.
+The judge also makes mistakes, and these would become wrong labels. For the training problems, however, the correct answer is known. If a solution has the correct answer and all its steps were accepted, all steps are used as examples. If the answer is wrong and a mistake was found, the steps up to and including this mistake are used. The later ones build on it and are left out. In all other cases, the checks do not fit the answer, and nothing is used.
 
-The second solution in the example has the wrong answer 22. If the judge model has found the mistake in *19 − 3 = 15*, this step becomes an example of a wrong step. If it has accepted all steps, it has missed a mistake, and the solution is left out.
+The second solution in the example has the wrong answer 22. If the judge has found the mistake in *19 − 3 = 15*, this step becomes an example of a wrong step. If it has accepted all steps, it has missed a mistake, and the solution is left out.
 
 In the small run, the solver wrote 46,289 steps for 1,000 problems, and 10,834 of them received a label. Most of these were correct, so correct steps were removed at random until both kinds were equally frequent. This left 3,243 training examples.
 
 ### 4. Process reward model (PRM)
 
-For a new problem, the correct answer is not known, and a large judge model is slow. The reward model therefore learns to recognise wrong steps by itself. It is a language model that is fine-tuned on the training examples. For each step, it answers with a short reason and a verdict:
+For a new problem, the correct answer is not known, and a large language model as the judge is slow. The reward model therefore learns to recognise wrong steps by itself. It is a language model that is fine-tuned on the training examples. For each step, it answers with a short reason and a verdict:
 
 ```
 Problem:       Compute 19 - 3 + 7.
@@ -130,7 +134,7 @@ The guided tree search only helps if the reward model is reliable. With 12 numbe
 
 To see what the reward for the progress contributes, we trained the solver several times on the same problems and changed only this part of the reward.
 
-<p align="center"><img src="docs/assets/post_training.png" width="100%" alt="(a) First mistakes found by the reward model: 73 instead of 24 per cent for sums of 12 numbers, 67 instead of 26 for 20 numbers. By kind: 94 per cent of the solutions that stop too early, 68 per cent of the wrong numbers, 49 per cent of the wrong calculations. (b) Right answers to sums of 20 numbers during 100 GRPO updates for each reward, starting at 6 per cent; the final values are in the table below. (c) Kinds of first mistakes for each reward. With the reward model alone, about half of the solutions end up with a wrong calculation as the first mistake; with a calculator in addition, 6 per cent."/></p>
+<p align="center"><img src="docs/assets/post_training.png" width="100%" alt="(a) First mistakes found by the reward model: 73 instead of 24 per cent for sums of 12 numbers, 67 instead of 26 for 20 numbers. By kind: 94 per cent of the solutions that stop too early, 68 per cent of the wrong numbers, 49 per cent of the wrong calculations. (b) Correct answers to sums of 20 numbers during 100 GRPO updates for each reward, starting at 6 per cent; the final values are in the table below. (c) Kinds of first mistakes for each reward. With the reward model alone, about half of the solutions end up with a wrong calculation as the first mistake; with a calculator in addition, 6 per cent."/></p>
 
 | Reward for the answer and ... | Mistakes found by | 12 numbers | 20 numbers |
 |---|---|:---:|:---:|
@@ -151,7 +155,7 @@ Other rewards for the steps can even do harm. If the *share* of correct steps is
 
 In a yes/no question, a wrong solution can have the correct answer by luck. We therefore ran the whole pipeline again with sums of 12 numbers in the form *Is 19 − 3 + 7 larger than 25?* Here, a guess is correct half of the time. The solver was trained three times with each of two rewards.
 
-<p align="center"><img src="docs/assets/luck.png" width="100%" alt="(a) Share of solutions with all calculations right during 100 GRPO updates, starting at 36 per cent. With a reward for the answer only it falls to 0, with a reward for answer and progress it rises to 85. (b) Right answers, starting at 47 per cent. With a reward for the answer only they stay near 50; with a reward for answer and progress, one of three runs rises to 79. (c) One question. With a reward for the answer only, the fourth line of the solution is wrong, and its answer is right by luck. With a reward for answer and progress, all twelve lines are right."/></p>
+<p align="center"><img src="docs/assets/luck.png" width="100%" alt="(a) Share of solutions with all calculations correct during 100 GRPO updates, starting at 36 per cent. With a reward for the answer only it falls to 0, with a reward for answer and progress it rises to 85. (b) Correct answers, starting at 47 per cent. With a reward for the answer only they stay near 50; with a reward for answer and progress, one of three runs rises to 79. (c) One question. With a reward for the answer only, the fourth line of the solution is wrong, and its answer is correct by luck. With a reward for answer and progress, all twelve lines are correct."/></p>
 
 | Share of 300 new questions, in % | Before | Reward for the answer only | Reward for answer and progress |
 |---|:---:|:---:|:---:|
@@ -176,10 +180,10 @@ The numbers in this section are **from the paper and were not measured with this
 ## Limitations
 
 - Our results come from sums and a model with half a billion parameters. Whether TreeTutor reaches the scores of the paper on ProcessBench has not been tested, because this needs more GPU time.
-- The training problems need a known answer, so proofs and open questions are excluded. The comparison with the answer also finds only some of the errors of the judge model.
+- The training problems need a known answer, so proofs and open questions are excluded. The comparison with the answer also finds only some of the errors of the judge.
 - The progress is easy to measure for sums. For competition problems it would have to be estimated, for example by how much a step raises the chance of a correct answer ([Rewarding Progress](https://arxiv.org/abs/2410.08146)).
 - For yes/no questions, a reward that counts the final comparison as a step has not been tested.
-- Only one round of the pipeline has been run. The improved solver makes other mistakes and could write new trees for the next reward model (the dashed arrow in the figure).
+- Only one round of the pipeline has been run. The improved solver makes other mistakes and could write new trees for the next reward model.
 
 ## Getting started
 
